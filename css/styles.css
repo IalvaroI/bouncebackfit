@@ -977,18 +977,67 @@ button { font: inherit; color: inherit; }
 }
 
 /* The text link that ends a program's entry. Inline padding widens the hit area and leaves the line where it is. */
+.programs__ask {
+  margin-top: var(--s-4);
+}
+
 .programs__ask a {
   padding-block: .9rem;
+}
+
+/* Price rows: the package on the left, the price on the right, a hairline under each. The price never wraps. */
+.prices {
+  margin-top: var(--s-6);
+  border-top: 1px solid var(--rule-c);
+}
+
+.prices__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+  padding-block: var(--s-4);
+  border-bottom: 1px solid var(--rule-c);
+}
+
+.prices__row dd {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Payment and cancellation: the owner's four lines, under the last program. */
+.programs__payment {
+  margin-top: var(--s-8);
+}
+
+.programs__payment h3 {
+  margin-bottom: var(--s-3);
+  font-stretch: 100%;
 }
 
 @media (min-width: 64rem) {
   .programs__intro {
     grid-column: 1 / 6;
+    align-self: start;
   }
 
   .programs__list {
     grid-column: 7 / 13;
     margin-top: 0;
+  }
+
+  .programs__payment {
+    grid-column: 7 / 13;
+  }
+}
+
+/* From 64rem, on a screen taller than 30rem, the intro stays under the header beside the longer list. */
+@media (min-width: 64rem) and (min-height: 30.0625rem) {
+  .programs__intro {
+    position: sticky;
+    top: calc(var(--header-offset) + var(--s-8));
   }
 }
 

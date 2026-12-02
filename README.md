@@ -26,11 +26,14 @@ One label, one destination:
 
 - "Book a Free Trial" (header, hero, footer) scrolls to the trial panel, `#start`. On `404.html` it goes to `/#start`.
 - "Book online" opens the Square booking page in a new tab. It appears only next to the Woodbridge name, because the booking page is for the Woodbridge studio: in the trial panel and in Contact. The "Message sent" panel links to it too.
-- "Message us" (trial panel, Metuchen) and "Ask about Team Training" (Programs) scroll to the contact form, tick the matching box and put focus on it.
+- "Message us" (trial panel) scrolls to the contact form with no box ticked and puts focus on the form. "Ask about Team Training" (Programs) scrolls to the form, ticks Team Training and puts focus on that box. After a message is sent, either link first shows the form again.
+- Trials are at the Woodbridge studio only. The trial sub-line says so, and Metuchen is not offered for trials anywhere on the page.
 
 ## Editing
 
 - **Copy:** in `index.html`. The studio's own sentences come from its old site, its commercial and its client videos; see "Owner to confirm" below before changing claims.
+- **Prices:** in each program entry in `index.html`, in the `dl.prices` list. The owner's price list is not in the repository. `tests/form.test.js` lists the expected prices, so change the test with the page.
+- **Hours and phone:** the contact details, the footer, the failed-send notice and the structured data in `index.html` all repeat them. Change every copy.
 - **Booking link:** the Square URL appears five times in `index.html`: the trial panel, the Contact Woodbridge block, the "Message sent" panel, and twice in the JSON-LD (`makesOffer`, `potentialAction`). Change all five.
 - **Videos:** each `.yt-lite` link holds the YouTube ID in `href` and `data-yt-id`, and its poster is in `assets/img/`. Nothing loads from YouTube until a visitor starts a video.
 - **Brand name:** the header name, the hero headline and the footer title carry `translate="no"` so browser translation leaves the name alone.
@@ -59,10 +62,10 @@ If the Google Form is rebuilt, change the `action` and these four names. The "Us
 How it behaves with JavaScript:
 
 - **Checks:** all four fields are required. A phone number needs at least ten digits; punctuation, country codes and extensions are fine, and it is sent as typed. Each message sits under its field, focus goes to the first field that needs attention, and a line under Send names the fields to check.
-- **Location and Interested in:** optional checkboxes. The Google Form has no fields for them, so the script writes them into the first lines of the message, for example `Location: Woodbridge, Metuchen` and `Interested in: Personal Training`, then a blank line.
+- **Location and Interested in:** optional checkboxes. The Google Form has no fields for them, so the script writes them into the first lines of the message, for example `Location: Woodbridge, Metuchen` and `Interested in: Personal Training`, then a blank line. Interested in has six boxes, one per program in page order: 30+ Fit, Tribe Training Membership, Personal Training, Ramp-up Sessions, Team Training and Not sure yet. Each box's value is its label.
 - **Sending:** the request goes out with `fetch` in `no-cors` mode. The button reads "Sending…", and "Still sending…" appears after 5 seconds.
-- **Sent:** the form is replaced by a "Message sent" panel that shows what was sent and offers "Send another message". The page cannot read Google's answer, so "sent" means the request left without a network error.
-- **Failed:** after a network error, or 20 seconds without an answer, the form keeps its values and says the message may have arrived, with the email address as the fallback.
+- **Sent:** the form is replaced by a "Message sent" panel that shows what was sent and offers "Send another message". The page cannot read Google's answer, so "sent" means the request left without a network error. The panel's booking sentence ("Book a free trial session at Woodbridge") is hidden only when Interested in is ticked and every ticked box is 30+ Fit, Ramp-up Sessions or Team Training. The location boxes do not affect it.
+- **Failed:** after a network error, or 20 seconds without an answer, the form keeps its values and says the message may have arrived. It names the phone number and the email address as ways to check, and offers to send again.
 - **Draft:** what a visitor types is kept in `sessionStorage` for that tab, so a reload does not lose it. It is removed once a message is sent.
 - **Spam trap:** a hidden `company` field. If it is filled in, the success panel shows and nothing is sent.
 
@@ -70,7 +73,7 @@ Without JavaScript the form posts straight to Google, which shows its own confir
 
 ## Tests
 
-`tests/form.test.js` runs about 75 checks in a real browser. It needs Node and Playwright, which the site itself does not:
+`tests/form.test.js` runs about 90 checks in a real browser. It needs Node and Playwright, which the site itself does not:
 
     npm install --no-save playwright
     npx playwright install chromium
@@ -86,19 +89,24 @@ It prints one line per check and exits non-zero on any failure.
 On the page now, taken from the old site or inferred, and not yet confirmed:
 
 - Tribe Training Membership is running. "Coming July 2025!" was removed because the booking page offers trial sessions for it.
+- The program names differ between the owner's price list and the booking page. The page uses "Personal Training" and "Tribe Training Membership" (the booking page's names); the price list says "Private Training Sessions" and "Tribe Training Sessions".
+- Tribe is "2 to 5 people" on the price list. The old site said "up to five other clients"; that wording is gone.
+- The trial is for Personal Training and Tribe Training Membership. Does it also cover 30+ Fit and Ramp-up Sessions? The page says no.
+- 30+ Fit: where and when it runs is not stated. Its label says "6 people max", from the owner's message.
+- "GOATA" (Team Training) is not explained anywhere.
+- The 30+ Fit description came from a chat message and may need the owner's polish.
+- The phone number and the hours are shown for both studios, in the contact details and in the structured data. Does one phone number and one set of hours serve both?
 - The trial is called "free". The booking page calls it "complimentary" once a session is confirmed.
 - "Online booking is for the Woodbridge location." The booking page shows that one studio.
 - The three quotes come from YouTube auto-captions. Check each against its video. The speakers are described, not named: "Client for over 10 years", "Bounce Back Fitness client", "Client, after rotator cuff surgery".
 - The numbers: 500+ clients helped, 10+ years experience (the studio's age, or the trainers' experience?), 2 locations.
-- In the structured data only, copied from the old site: opening hours Mon–Sat 06:00–21:00, price range "$$", payment by cash and credit card.
+- In the structured data only, copied from the old site: payment by cash and credit card.
 - "Evidence-based approach", "Round Strength" and "top tier" are not explained anywhere on the page.
 - The Contact paragraph offers "a free consultation". Is that the 45-minute trial?
 
 Not on the page, and asked for most often in usability walkthroughs:
 
-- Is the trial offered at Metuchen, and how does someone start there?
-- Prices, and what happens after the trial: any commitment or contract?
-- A phone number, opening hours, and parking at each studio.
+- Parking at each studio.
 - Who reads the messages and how soon they are answered. Does the form really need a phone number?
 - Who the trainers are, and their qualifications.
 - What happens in a trial session, what to bring, and whether beginners or people after surgery need anything first.

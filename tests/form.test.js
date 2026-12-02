@@ -173,7 +173,7 @@ const checks = [
     });
   }],
 
-  ['failure (network error): alert with mailto, values kept, button enabled, retry succeeds', async (browser) => {
+  ['failure (network error): alert with phone and mailto, values kept, button enabled, retry succeeds', async (browser) => {
     await run(browser, {}, async ({ page, mock }) => {
       mock.mode = 'abort';
       await fillAll(page);
@@ -181,9 +181,10 @@ const checks = [
       await page.waitForSelector('.form__alert:not([hidden])');
       const r = await page.evaluate(() => {
         const alert = document.querySelector('.form__alert');
-        const link = alert.querySelector('a');
+        const link = alert.querySelector('a[href^="mailto:"]');
         return {
           role: alert.getAttribute('role'),
+          phone: !!alert.querySelector('a[href="tel:+17325967658"]'),
           mailto: link && link.getAttribute('href'),
           enabled: !document.querySelector('.form__submit').disabled,
           label: document.querySelector('.form__submit').textContent,
@@ -192,6 +193,7 @@ const checks = [
       });
       assert(r.role === 'alert', `alert role: ${r.role}`);
       assert(r.mailto === 'mailto:Bounce.Back.Fit.NJ@gmail.com', `mailto: ${r.mailto}`);
+      assert(r.phone, 'alert has no tel link to (732) 596-7658');
       assert(r.enabled && r.label === 'Send Message', `button: ${r.enabled} ${r.label}`);
       assert(JSON.stringify(r.values) === JSON.stringify(Object.values(TYPED)), 'values not kept');
       mock.mode = 'ok';
@@ -213,15 +215,7 @@ const checks = [
     });
   }],
 
-  ['prefill links select Metuchen and Team Training; focus goes to that box and its legend is in view below the header', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
-      await page.click('a[data-prefill-location="Metuchen"]');
-      await sleep(1000);
-      const a = await prefillState(page);
-      assert(a.ticked === 'Metuchen', `after Metuchen link: ${a.ticked}`);
-      assert(a.focus === 'location=Metuchen', `focus on: ${a.focus}`);
-      assert(a.legendTop >= a.header && a.legendBottom <= a.viewport, `Location legend ${a.legendTop}-${a.legendBottom} not in view below header ${a.header}`);
-    });
+  ['prefill link selects Team Training; focus goes to that box and its legend is in view below the header', async (browser) => {
     await run(browser, {}, async ({ page }) => {
       await page.click('a[data-prefill-interest="Team Training"]');
       await sleep(1000);
@@ -255,7 +249,7 @@ const checks = [
       await page.focus('.contact__intro .contact__row:last-child .contact__directions');
       const order = [];
       const boxes = [];
-      for (let i = 0; i < 12; i += 1) {
+      for (let i = 0; i < 14; i += 1) {  // 13 stops: two locations, six programs, four fields, Send
         await page.keyboard.press('Tab');
         const info = await page.evaluate(() => {
           const el = document.activeElement;
@@ -272,7 +266,7 @@ const checks = [
         if (info.id === 'message') await page.keyboard.type(TYPED.message);
         if (info.id === 'submit') break;
       }
-      const want = ['Woodbridge', 'Metuchen', 'Personal Training', 'Tribe Training Membership', 'Team Training', 'Not sure yet', 'name', 'phone', 'email', 'message', 'submit'];
+      const want = ['Woodbridge', 'Metuchen', '30+ Fit', 'Tribe Training Membership', 'Personal Training', 'Ramp-up Sessions', 'Team Training', 'Not sure yet', 'name', 'phone', 'email', 'message', 'submit'];
       assert(order.join() === want.join(), `tab order: ${order.join(' > ')}`);
       for (let i = 1; i < boxes.length; i += 1) {
         const up = boxes[i].top >= boxes[i - 1].top - 2;
@@ -554,16 +548,7 @@ const checks = [
     });
   }],
 
-  ['prefill links at 390: the ticked box has focus, its legend is below the header, and the box is on screen', async (browser) => {
-    await run(browser, { width: 390, height: 844 }, async ({ page }) => {
-      await page.click('a[data-prefill-location="Metuchen"]');
-      await sleep(1000);  // the jump to #contact and the focus scroll both run smooth
-      const r = await prefillState(page);
-      assert(r.focus === 'location=Metuchen', `focus on: ${r.focus}`);
-      assert(r.legendTop >= r.header && r.legendBottom <= r.viewport, `Location legend ${r.legendTop}-${r.legendBottom} under header ${r.header}`);
-      const chip = await page.evaluate(() => document.querySelector('input[value="Metuchen"]').nextElementSibling.getBoundingClientRect().bottom);
-      assert(chip <= 844, `Metuchen chip bottom ${chip} is off screen`);
-    });
+  ['prefill link at 390: the ticked box has focus, its legend is below the header, and the box is on screen', async (browser) => {
     await run(browser, { width: 390, height: 844 }, async ({ page }) => {
       await page.click('a[data-prefill-interest="Team Training"]');
       await sleep(1000);
@@ -636,7 +621,7 @@ const checks = [
     });
   }],
 
-  ['How to start: two rows only, Woodbridge "Book online" to the booking page and Metuchen "Message us"; Team Training is not in the panel', async (browser) => {
+  ['How to start: two rows only, "Woodbridge studio" with Book online to the booking page and "A question first?" with Message us to the form; Team Training is not in the panel', async (browser) => {
     await run(browser, {}, async ({ page }) => {
       const r = await page.evaluate(() => [...document.querySelectorAll('.start__row')].map((row) => {
         const a = row.querySelector('.btn');
@@ -644,7 +629,10 @@ const checks = [
       }));
       assert(r.length === 2, `rows: ${r.length}`);
       assert(r[0].name === 'Book online at Woodbridge (opens in a new tab)' && r[0].target === '_blank', `Woodbridge: ${JSON.stringify(r[0])}`);
-      assert(r[1].name === 'Message us about Metuchen' && r[1].href === '#contact', `Metuchen: ${JSON.stringify(r[1])}`);
+      assert(r[1].name === 'Message us' && r[1].href === '#contact-form', `question row: ${JSON.stringify(r[1])}`);
+      const labels = await page.evaluate(() => [...document.querySelectorAll('.start__options dt')].map((dt) => dt.textContent));
+      assert(labels.join() === 'Woodbridge studio,A question first?', `row labels: ${labels}`);
+      assert(await page.evaluate(() => !document.querySelector('[data-prefill-location]')), 'a Metuchen prefill link is still there');
       const panel = await page.evaluate(() => document.querySelector('.start').textContent);
       assert(!/Team Training/.test(panel), 'Team Training is still in the How to start panel');
     });
@@ -657,7 +645,7 @@ const checks = [
         text: document.querySelector('.start__text').textContent.replace(/\s+/g, ' ').trim(),
       }));
       assert(r.title === 'Book a Free Trial', `heading: ${r.title}`);
-      assert(r.text === 'A complimentary 45-minute trial session for Personal Training and Tribe Training Membership. Online booking is for the Woodbridge location.',
+      assert(r.text === 'A complimentary 45-minute trial session for Personal Training and Tribe Training Membership. We meet at the Woodbridge studio first, because it is more private. Trial sessions are not held in Metuchen.',
         `sub-line: ${r.text}`);
     });
   }],
@@ -762,17 +750,21 @@ const checks = [
     });
   }],
 
-  ['contact details: Email, then Woodbridge (address, Directions, Book online), then Metuchen; no separate Book online row', async (browser) => {
+  ['contact details: Phone, Email, Hours, then Woodbridge (address, Directions, Book online), then Metuchen; no separate Book online row', async (browser) => {
     await run(browser, {}, async ({ page }) => {
       const r = await page.evaluate(() => {
         const rows = [...document.querySelectorAll('.contact__details .contact__row')];
         return {
           labels: rows.map((row) => row.querySelector('dt').textContent),
-          woodbridge: [...rows[1].querySelector('dd').children].map((c) => c.tagName + ':' + c.textContent.replace(/\s+/g, ' ').trim()),
+          woodbridge: [...rows[3].querySelector('dd').children].map((c) => c.tagName + ':' + c.textContent.replace(/\s+/g, ' ').trim()),
+          hours: rows[2].querySelector('dd').innerText.replace(/\s+/g, ' ').trim(),  // innerText keeps the line breaks as spaces
+          phone: rows[0].querySelector('dd a').getAttribute('href'),
           note: !!document.querySelector('.contact__note'),
         };
       });
-      assert(r.labels.join() === 'Email,Woodbridge, NJ,Metuchen, NJ', `rows: ${r.labels}`);
+      assert(r.labels.join() === 'Phone,Email,Hours,Woodbridge, NJ,Metuchen, NJ', `rows: ${r.labels}`);
+      assert(r.phone === 'tel:+17325967658', `phone link: ${r.phone}`);
+      assert(r.hours === 'By appointment. Monday to Friday, 6am to 9pm Saturday and Sunday, 8am to 1pm', `hours: ${r.hours}`);
       assert(r.woodbridge.join(' | ') === 'ADDRESS:94 Green St, Woodbridge, NJ 07095 | A:Directions to Woodbridge (opens in a new tab) | A:Book online at Woodbridge (opens in a new tab)',
         `Woodbridge block: ${r.woodbridge}`);
       assert(!r.note, 'the "Woodbridge location" note is still there');
@@ -790,7 +782,7 @@ const checks = [
         };
       });
       const before = await read();
-      assert(before.n === 6 && before.boxes, `chips: ${before.n}, boxes ${before.boxes}`);
+      assert(before.n === 8 && before.boxes, `chips: ${before.n}, boxes ${before.boxes}`);
       assert(before.checks.every((c) => !c), `check marks before any tick: ${before.checks}`);
       await page.locator('label.chip', { hasText: 'Woodbridge' }).click();
       const after = await read();
@@ -852,20 +844,6 @@ const checks = [
       assert(r.sent.every((x) => x[2] === 'pre-line'), `white-space of values: ${r.sent.map((x) => x[2])}`);
       assert(r.formHidden && r.formNone && r.formInDom, `form hidden ${r.formHidden}, display none ${r.formNone}, in page ${r.formInDom}`);
     });
-  }],
-
-  ['booking sentence after a send: shown with no chips or with both locations; hidden when only Metuchen or only Team Training is ticked', async (browser) => {
-    const cases = [[[], true], [['Woodbridge', 'Metuchen'], true], [['Metuchen'], false], [['Team Training'], false]];
-    for (const [chips, shown] of cases) {
-      await run(browser, {}, async ({ page }) => {
-        await fillAll(page);
-        for (const chip of chips) await page.locator('label.chip', { hasText: chip }).click();
-        await submit(page);
-        await waitForStatus(page);
-        const isShown = await page.evaluate(() => getComputedStyle(document.querySelector('.contact__status-book')).display !== 'none');
-        assert(isShown === shown, `ticked [${chips}]: sentence shown ${isShown}, want ${shown}`);
-      });
-    }
   }],
 
   ['send another message: form back with name, phone and e-mail kept, message and boxes cleared, focus in Message; a reload keeps those three values; the next send carries only the new text', async (browser) => {
@@ -1299,7 +1277,7 @@ const checks = [
 
   ['P3-33 a prefill link scrolls the whole form to the top under the header: the ticked box is focused and on screen at 1440x900, 390x844, 844x390 and 667x375; Contact is visible from 64rem', async (browser) => {
     const sizes = [[1440, 900], [390, 844], [844, 390], [667, 375]];
-    const links = [['a[data-prefill-location="Metuchen"]', 'location=Metuchen'], ['a[data-prefill-interest="Team Training"]', 'interest=Team Training']];
+    const links = [['a[data-prefill-interest="Team Training"]', 'interest=Team Training']];
     for (const [width, height] of sizes) {
       for (const [link, want] of links) {
         await run(browser, { width, height }, async ({ page }) => {
@@ -1427,6 +1405,302 @@ const checks = [
       });
     }
   }],
+  ['P3-37 five programs in order, each with its label, description, price rows and the Payment and cancellation block after them', async (browser) => {
+    await run(browser, {}, async ({ page }) => {
+      const r = await page.evaluate(() => [...document.querySelectorAll('.programs__item')].map((li) => ({
+        name: li.querySelector('h3').textContent,
+        label: li.querySelector('.programs__format').textContent,
+        desc: li.querySelector(':scope > p:not(.programs__format):not(.programs__ask)').textContent,
+        prices: [...li.querySelectorAll('.prices__row')].map((row) => row.querySelector('dt').textContent + ' | ' + row.querySelector('dd').textContent),
+      })));
+      const want = [
+        ['30+ Fit', 'New · Small group · 6 people max', ['2 sessions per week | $379 per month', '3 sessions per week | $549 per month']],
+        ['Tribe Training Membership', 'Small group · 2 to 5 people', ['8 one-hour sessions · 2 per week | $600', '12 one-hour sessions · 3 per week | $852', '8 45-minute sessions · 2 per week | $480', '12 45-minute sessions · 3 per week | $684']],
+        ['Personal Training', 'One-on-one', ['8 one-hour sessions · 2 per week | $800', '12 one-hour sessions · 3 per week | $1,140', '8 45-minute sessions · 2 per week | $640', '12 45-minute sessions · 3 per week | $900']],
+        ['Ramp-up Sessions', 'One-on-one', ['8 one-hour sessions | $660']],
+        ['Team Training', 'Your whole team', ['Customizable | Price on request']],
+      ];
+      assert(r.length === want.length, `programs: ${r.length}`);
+      want.forEach(([name, label, prices], i) => {
+        assert(r[i].name === name, `entry ${i + 1} name: ${r[i].name}`);
+        assert(r[i].label === label, `${name} label: ${r[i].label}`);
+        assert(r[i].prices.join('; ') === prices.join('; '), `${name} prices: ${r[i].prices.join('; ')}`);
+        assert(r[i].desc.length > 40, `${name} has no description`);
+      });
+      assert(r[0].desc === '30+ Fit is the new program based on fitness for people 30 years old and up. Taking away the gym craziness. Focusing on moving better while building balance, strength, & posture through strategic exercise. Work Smarter.', `30+ Fit description: ${r[0].desc}`);
+      assert(!/five other clients/.test(await page.content()), 'the old Tribe wording is still on the page');
+      const payment = await page.evaluate(() => {
+        const box = document.querySelector('.programs__payment');
+        return { title: box.querySelector('h3').textContent, lines: [...box.querySelectorAll('p')].map((p) => p.textContent), after: box.previousElementSibling.classList.contains('programs__list') };
+      });
+      assert(payment.title === 'Payment and cancellation', `payment title: ${payment.title}`);
+      assert(payment.lines.join(' / ') === 'No commitment. Pay for a session bundle or a monthly subscription. / Cancel a subscription before your next bill. / 24-hour cancellation policy for training sessions. / No refunds.', `payment lines: ${payment.lines}`);
+      assert(payment.after, 'the payment block does not follow the programs list');
+    });
+  }],
+
+  ['P3-38 price rows: the price is one line, bold, tabular, and sits on the right edge of its row at 320, 390, 1024 and 1440 with no sideways scroll', async (browser) => {
+    for (const width of [320, 390, 1024, 1440]) {
+      await run(browser, { width, height: 900 }, async ({ page }) => {
+        const r = await page.evaluate(() => {
+          const rows = [...document.querySelectorAll('.prices__row')];
+          return {
+            n: rows.length,
+            worst: Math.max(...rows.map((row) => row.querySelector('dd').getBoundingClientRect().right - row.getBoundingClientRect().right)),
+            lines: Math.max(...rows.map((row) => row.querySelector('dd').getClientRects().length)),
+            nowrap: rows.every((row) => getComputedStyle(row.querySelector('dd')).whiteSpace === 'nowrap'),
+            weight: getComputedStyle(rows[0].querySelector('dd')).fontWeight,
+            tabular: getComputedStyle(rows[0].querySelector('dd')).fontVariantNumeric,
+            overflow: document.documentElement.scrollWidth - innerWidth,
+          };
+        });
+        assert(r.n === 12, `price rows: ${r.n}`);
+        assert(r.worst <= 0.5, `${width}: a price sticks out of its row by ${r.worst}px`);
+        assert(r.lines === 1 && r.nowrap, `${width}: a price wraps`);
+        assert(r.weight === '700' && /tabular/.test(r.tabular), `${width}: price style ${r.weight} ${r.tabular}`);
+        assert(r.overflow <= 0, `${width}: page is ${r.overflow}px wider than the screen`);
+      });
+    }
+  }],
+
+  ['P3-37 sticky programs intro: from 64rem on a screen taller than 30rem it stays under the header while the list scrolls; below 64rem or on a short screen it is static', async (browser) => {
+    const state = (page) => page.evaluate(() => {
+      const intro = document.querySelector('.programs__intro');
+      return { pos: getComputedStyle(intro).position, top: parseFloat(getComputedStyle(intro).top), grid: intro.parentElement.getBoundingClientRect().top + scrollY, rectTop: intro.getBoundingClientRect().top };
+    });
+    await run(browser, { width: 1440, height: 900 }, async ({ page }) => {
+      const s = await state(page);
+      assert(s.pos === 'sticky' && s.top === 104, `1440x900: ${s.pos} top ${s.top}`);
+      await page.evaluate((y) => window.scrollTo(0, y), s.grid + 200);
+      const t = await state(page);
+      assert(Math.abs(t.rectTop - 104) <= 1, `1440x900 scrolled: intro top ${t.rectTop}, want 104`);
+    });
+    await run(browser, { width: 1024, height: 768 }, async ({ page }) => {
+      const s = await state(page);
+      assert(s.pos === 'sticky', `1024x768: ${s.pos}`);
+    });
+    await run(browser, { width: 1440, height: 400 }, async ({ page }) => {
+      const s = await state(page);
+      assert(s.pos === 'static', `1440x400 (short): ${s.pos}`);
+    });
+    await run(browser, { width: 390, height: 844 }, async ({ page }) => {
+      const s = await state(page);
+      assert(s.pos === 'static', `390x844: ${s.pos}`);
+    });
+  }],
+
+  ['P3-39 the contact form is the target of "Message us": it has id contact-form and tabindex -1, and the link goes to it', async (browser) => {
+    await run(browser, {}, async ({ page }) => {
+      const r = await page.evaluate(() => {
+        const form = document.getElementById('contact-form');
+        const link = document.querySelector('.start__row a[href="#contact-form"]');
+        return { tag: form && form.tagName, tab: form && form.getAttribute('tabindex'), link: !!link, text: link && link.textContent.trim() };
+      });
+      assert(r.tag === 'FORM' && r.tab === '-1', `form: ${r.tag} tabindex ${r.tab}`);
+      assert(r.link && r.text === 'Message us', `link: ${r.text}`);
+    });
+  }],
+
+  ['P3-40 phone: the footer lists the phone above the email on the home page and on 404, and the number is a tel link', async (browser) => {
+    await run(browser, {}, async ({ page }) => {
+      const read = () => page.evaluate(() => [...document.querySelectorAll('.site-footer__col--contact a')].map((a) => a.textContent + '>' + a.getAttribute('href')));
+      const home = await read();
+      assert(home.join(' | ') === '(732) 596-7658>tel:+17325967658 | Bounce.Back.Fit.NJ@gmail.com>mailto:Bounce.Back.Fit.NJ@gmail.com', `home footer: ${home}`);
+      const phoneRow = await page.evaluate(() => document.querySelector('.contact__details .contact__row a[href^="tel:"]').textContent);
+      assert(phoneRow === '(732) 596-7658', `contact phone: ${phoneRow}`);
+      await page.goto(BASE + '404.html', { waitUntil: 'load' });
+      const notFound = await read();
+      assert(notFound.join() === home.join(), `404 footer: ${notFound}`);
+    });
+  }],
+
+  ['P3-41 six "Interested in" boxes in programme order; each value equals its visible label; the location boxes are unchanged', async (browser) => {
+    await run(browser, {}, async ({ page }) => {
+      const r = await page.evaluate(() => {
+        const boxes = [...document.querySelectorAll('input[name="interest"]')];
+        return {
+          labels: boxes.map((b) => b.nextElementSibling.textContent),
+          same: boxes.every((b) => b.value === b.nextElementSibling.textContent),
+          locations: [...document.querySelectorAll('input[name="location"]')].map((b) => b.value).join(),
+        };
+      });
+      assert(r.labels.join(' | ') === '30+ Fit | Tribe Training Membership | Personal Training | Ramp-up Sessions | Team Training | Not sure yet', `interest labels: ${r.labels}`);
+      assert(r.same, 'a value differs from its label');
+      assert(r.locations === 'Woodbridge,Metuchen', `locations: ${r.locations}`);
+    });
+  }],
+
+  ['P3-39 booking sentence after a send: hidden only when every ticked interest is 30+ Fit, Ramp-up Sessions or Team Training; the location boxes never change it', async (browser) => {
+    const cases = [
+      [[], true], [['Woodbridge'], true], [['Metuchen'], true], [['Woodbridge', 'Metuchen'], true],
+      [['Personal Training'], true], [['Tribe Training Membership'], true], [['Not sure yet'], true],
+      [['30+ Fit'], false], [['Ramp-up Sessions'], false], [['Team Training'], false],
+      [['30+ Fit', 'Team Training'], false], [['Ramp-up Sessions', 'Team Training', '30+ Fit'], false],
+      [['30+ Fit', 'Personal Training'], true], [['Team Training', 'Not sure yet'], true],
+      [['Metuchen', 'Team Training'], false], [['Woodbridge', '30+ Fit'], false],
+    ];
+    for (const [chips, shown] of cases) {
+      await run(browser, {}, async ({ page }) => {
+        await fillAll(page);
+        for (const chip of chips) await page.locator('label.chip', { hasText: chip }).click();
+        await submit(page);
+        await waitForStatus(page);
+        const isShown = await page.evaluate(() => getComputedStyle(document.querySelector('.contact__status-book')).display !== 'none');
+        assert(isShown === shown, `ticked [${chips}]: sentence shown ${isShown}, want ${shown}`);
+      });
+    }
+  }],
+
+  ['P3-41 the six Interested in boxes: each one, and all six together, sends its own prefix line; the values equal the labels', async (browser) => {
+    const all = ['30+ Fit', 'Tribe Training Membership', 'Personal Training', 'Ramp-up Sessions', 'Team Training', 'Not sure yet'];
+    const cases = all.map((one) => [[one], `Interested in: ${one}\n\n`]);
+    cases.push([all, `Interested in: ${all.join(', ')}\n\n`]);
+    for (const [ticks, prefix] of cases) {
+      await run(browser, {}, async ({ page, mock }) => {
+        await fillAll(page);
+        for (const t of ticks) await page.locator('label.chip', { hasText: t }).click();
+        await submit(page);
+        await waitForStatus(page);
+        assert(mock.posts.length === 1, `requests: ${mock.posts.length}`);
+        const message = new URLSearchParams(mock.posts[0].postData()).get(KEYS.message);
+        assert(message === prefix + TYPED.message, `ticked [${ticks}]: ${JSON.stringify(message)}`);
+      });
+    }
+  }],
+
+  ['P3-39 "Message us" before a send: the form takes focus with no ring, no box is ticked, and the form starts under the header', async (browser) => {
+    await run(browser, {}, async ({ page, mock }) => {
+      await page.click('[data-message-us]');
+      await settle();
+      const r = await page.evaluate(() => {
+        const form = document.getElementById('contact-form');
+        return {
+          focus: document.activeElement.id,
+          outline: getComputedStyle(form).outlineStyle,
+          ticked: document.querySelectorAll('input[type="checkbox"]:checked').length,
+          formHidden: form.hidden,
+          top: form.getBoundingClientRect().top,
+          header: document.querySelector('.site-header').getBoundingClientRect().bottom,
+        };
+      });
+      assert(r.focus === 'contact-form', `focus on: ${r.focus}`);
+      assert(r.outline === 'none', `outline: ${r.outline}`);
+      assert(r.ticked === 0, `boxes ticked: ${r.ticked}`);
+      assert(!r.formHidden, 'form hidden');
+      assert(r.top >= r.header - 1 && r.top <= r.header + 48, `form top ${r.top}, header bottom ${r.header}`);
+      assert(mock.posts.length === 0, `requests: ${mock.posts.length}`);
+    });
+  }],
+
+  ['P3-39 "Message us" after a send: the form comes back empty of message and boxes, takes focus, and starts under the header', async (browser) => {
+    await run(browser, {}, async ({ page, mock }) => {
+      await fillAll(page);
+      await page.locator('label.chip', { hasText: 'Team Training' }).click();
+      await submit(page);
+      await waitForStatus(page);
+      await page.click('[data-message-us]');
+      await settle();
+      const r = await page.evaluate(() => {
+        const form = document.getElementById('contact-form');
+        return {
+          formShown: !form.hidden && getComputedStyle(form).display !== 'none',
+          panelHidden: document.querySelector('.contact__status').hidden,
+          focus: document.activeElement.id,
+          ticked: document.querySelectorAll('input[type="checkbox"]:checked').length,
+          message: document.getElementById('contact-message').value,
+          name: document.getElementById('contact-name').value,
+          top: form.getBoundingClientRect().top,
+          header: document.querySelector('.site-header').getBoundingClientRect().bottom,
+        };
+      });
+      assert(r.formShown && r.panelHidden, `form shown ${r.formShown}, panel hidden ${r.panelHidden}`);
+      assert(r.focus === 'contact-form', `focus on: ${r.focus}`);
+      assert(r.ticked === 0, `boxes ticked: ${r.ticked}`);
+      assert(r.message === '', `message kept: ${r.message}`);
+      assert(r.name === TYPED.name, `name kept: ${r.name}`);
+      assert(r.top >= r.header - 1 && r.top <= r.header + 48, `form top ${r.top}, header bottom ${r.header}`);
+      assert(mock.posts.length === 1, `requests: ${mock.posts.length}`);
+    });
+  }],
+
+  ['P3-40 failed send: the notice is the owner-approved sentence, with the phone number as a tel link and the e-mail as a mailto link', async (browser) => {
+    await run(browser, {}, async ({ page, mock }) => {
+      mock.mode = 'abort';
+      await fillAll(page);
+      await submit(page);
+      await page.waitForSelector('.form__alert:not([hidden])');
+      const r = await page.evaluate(() => {
+        const alert = document.querySelector('.form__alert');
+        const tel = alert.querySelector('a[href="tel:+17325967658"]');
+        return {
+          text: alert.textContent.replace(/\s+/g, ' ').trim(),
+          tel: tel ? tel.textContent : null,
+          mail: !!alert.querySelector('a[href="mailto:Bounce.Back.Fit.NJ@gmail.com"]'),
+        };
+      });
+      assert(r.text === 'We could not confirm that your message was sent. It may have arrived. To be sure, call (732) 596-7658 or email Bounce.Back.Fit.NJ@gmail.com, or try sending again.', `notice: ${r.text}`);
+      assert(r.tel === '(732) 596-7658', `tel link text: ${r.tel}`);
+      assert(r.mail, 'no mailto link in the notice');
+    });
+  }],
+
+  ['P3-40 contact details and footer: Phone is a tel link, Hours has its three lines, and the footer shows the same number above the e-mail', async (browser) => {
+    await run(browser, {}, async ({ page }) => {
+      const r = await page.evaluate(() => {
+        const rows = [...document.querySelectorAll('.contact__details .contact__row')];
+        const hours = rows.find((row) => row.querySelector('dt').textContent === 'Hours').querySelector('dd');
+        const tel = document.querySelector('.contact__details a[href="tel:+17325967658"]');
+        const foot = [...document.querySelectorAll('.site-footer__col--contact a')].map((a) => a.textContent + ' ' + a.getAttribute('href'));
+        return {
+          tel: tel && tel.textContent,
+          hours: hours.innerText.split('\n').map((t) => t.trim()).filter(Boolean),
+          foot,
+        };
+      });
+      assert(r.tel === '(732) 596-7658', `contact tel link: ${r.tel}`);
+      assert(JSON.stringify(r.hours) === JSON.stringify(['By appointment.', 'Monday to Friday, 6am to 9pm', 'Saturday and Sunday, 8am to 1pm']), `hours: ${JSON.stringify(r.hours)}`);
+      assert(JSON.stringify(r.foot) === JSON.stringify(['(732) 596-7658 tel:+17325967658', 'Bounce.Back.Fit.NJ@gmail.com mailto:Bounce.Back.Fit.NJ@gmail.com']), `footer: ${r.foot}`);
+    });
+  }],
+
+  ['P3-37 every price on the page is one of the owner\'s price-list amounts, in page order; no TBD; the payment lines are the owner\'s', async (browser) => {
+    await run(browser, {}, async ({ page }) => {
+      const r = await page.evaluate(() => {
+        const text = document.body.innerText;
+        const payment = [...document.querySelectorAll('.programs__payment p')].map((p) => p.textContent);
+        return { amounts: text.match(/\$[\d,]+/g) || [], tbd: /TBD/.test(text), payment };
+      });
+      // From the owner's 2026 price list and the Price on request row; written out here, in page order.
+      const want = ['$379', '$549', '$600', '$852', '$480', '$684', '$800', '$1,140', '$640', '$900', '$660'];
+      assert(JSON.stringify(r.amounts) === JSON.stringify(want), `amounts: ${r.amounts.join(' ')}`);
+      assert(!r.tbd, 'TBD is on the page');
+      assert(JSON.stringify(r.payment) === JSON.stringify(['No commitment. Pay for a session bundle or a monthly subscription.', 'Cancel a subscription before your next bill.', '24-hour cancellation policy for training sessions.', 'No refunds.']),
+        `payment lines: ${r.payment}`);
+    });
+  }],
+
+  ['P3-42 structured data: valid JSON, telephone on the organization and both studios, opening hours on both studios, the five program names and descriptions as on the page, no price anywhere', async (browser) => {
+    await run(browser, {}, async ({ page }) => {
+      const raw = await page.evaluate(() => document.querySelector('script[type="application/ld+json"]').textContent);
+      const data = JSON.parse(raw);
+      const g = data['@graph'];
+      const org = g.find((x) => x['@type'] === 'Organization');
+      const studios = ['#woodbridge', '#metuchen'].map((id) => g.find((x) => x['@id'] === 'https://bouncebackfit.com/' + id));
+      const hours = (x) => [].concat(x.openingHoursSpecification).map((h) => h.dayOfWeek.join(',') + ' ' + h.opens + '-' + h.closes);
+      for (const x of [org, ...studios]) assert(x.telephone === '+1-732-596-7658', `${x.name} telephone: ${x.telephone}`);
+      const want = ['Monday,Tuesday,Wednesday,Thursday,Friday 06:00-21:00', 'Saturday,Sunday 08:00-13:00'];
+      for (const x of studios) assert(JSON.stringify(hours(x)) === JSON.stringify(want), `${x.name} hours: ${hours(x)}`);
+      assert(!/"price/i.test(raw), 'a price field is in the structured data');
+      const page2 = await page.evaluate(() => [...document.querySelectorAll('.programs__item')].map((li) => ({
+        name: li.querySelector('h3').textContent,
+        desc: li.querySelector(':scope > p:not(.programs__format):not(.programs__ask)').textContent,
+      })));
+      const offers = org.hasOfferCatalog.itemListElement.map((o) => ({ name: o.itemOffered.name, desc: o.itemOffered.description }));
+      assert(JSON.stringify(offers.map((o) => o.name)) === JSON.stringify(page2.map((p) => p.name)), `offer names: ${offers.map((o) => o.name)}`);
+      offers.forEach((o, i) => assert(o.desc === page2[i].desc, `${o.name} description differs from the page`));
+    });
+  }],
+
 ];
 
 (async () => {

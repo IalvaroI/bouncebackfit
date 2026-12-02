@@ -46,14 +46,17 @@
       "logo": "https://bouncebackfit.com/assets/icons/icon-512.png",
       "image": "https://bouncebackfit.com/assets/img/og-image.jpg",
       "email": "Bounce.Back.Fit.NJ@gmail.com",
+      "telephone": "+1-732-596-7658",
       "description": "Corrective exercise, functional training, and personalized coaching to help you recover from injuries and build functional strength.",
       "hasOfferCatalog": {
         "@type": "OfferCatalog",
         "name": "Fitness Programs",
         "itemListElement": [
-          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Personal Training", "description": "One-on-one training sessions focused on your individual goals and fitness level." } },
-          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Tribe Training Membership", "description": "Small group training sessions with up to five other clients." } },
-          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Team Training", "description": "Athlete-focused training designed for entire teams." } }
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "30+ Fit", "description": "30+ Fit is the new program based on fitness for people 30 years old and up. Taking away the gym craziness. Focusing on moving better while building balance, strength, & posture through strategic exercise. Work Smarter." } },
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Tribe Training Membership", "description": "This Small Group setting is a great way to balance your budget, busy life, and increase the impact of the trainer’s guidance. Tap into the time that works best for you, and feed off the energy of your tribe members working towards their goals." } },
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Personal Training", "description": "The First Class approach to your fitness goals. All the focus and attention is on YOU. Progress more efficiently with warm-up, workout, and cool-down stretches. All geared towards YOUR specific goals." } },
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Ramp-up Sessions", "description": "1 on 1 Technical sessions geared towards teaching you the specific cues and placement required to perform a workout. A necessity for newcomers and clients looking to advance to the next level." } },
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Team Training", "description": "Private team-based training for all age ranges. Based on GOATA principles, as well as functional training. Team training will give your athletes time to bond, get stronger physically & mentally, while learning techniques that keep them away from injury. Can be arranged at our location, or at your desired setting." } }
         ]
       }
     },
@@ -72,13 +75,16 @@
       "url": "https://bouncebackfit.com/",
       "image": "https://bouncebackfit.com/assets/img/og-image.jpg",
       "email": "Bounce.Back.Fit.NJ@gmail.com",
-      "priceRange": "$$",
+      "telephone": "+1-732-596-7658",
       "paymentAccepted": "Cash, Credit Card",
       "currenciesAccepted": "USD",
       "parentOrganization": { "@id": "https://bouncebackfit.com/#organization" },
       "address": { "@type": "PostalAddress", "streetAddress": "94 Green St", "addressLocality": "Woodbridge", "addressRegion": "NJ", "postalCode": "07095", "addressCountry": "US" },
-      "openingHoursSpecification": { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], "opens": "06:00", "closes": "21:00" },
-      "makesOffer": { "@type": "Offer", "name": "Trial Session", "description": "Complimentary 45-minute trial session for Personal Training and Tribe Training Membership.", "price": "0", "priceCurrency": "USD", "url": "https://book.squareup.com/appointments/djulcbvblq3mzy/location/4SBNWX3643KXJ/services" },
+      "openingHoursSpecification": [
+        { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "06:00", "closes": "21:00" },
+        { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Saturday", "Sunday"], "opens": "08:00", "closes": "13:00" }
+      ],
+      "makesOffer": { "@type": "Offer", "name": "Trial Session", "description": "Complimentary 45-minute trial session for Personal Training and Tribe Training Membership.", "url": "https://book.squareup.com/appointments/djulcbvblq3mzy/location/4SBNWX3643KXJ/services" },
       "potentialAction": { "@type": "ReserveAction", "target": "https://book.squareup.com/appointments/djulcbvblq3mzy/location/4SBNWX3643KXJ/services" }
     },
     {
@@ -88,12 +94,15 @@
       "url": "https://bouncebackfit.com/",
       "image": "https://bouncebackfit.com/assets/img/og-image.jpg",
       "email": "Bounce.Back.Fit.NJ@gmail.com",
-      "priceRange": "$$",
+      "telephone": "+1-732-596-7658",
       "paymentAccepted": "Cash, Credit Card",
       "currenciesAccepted": "USD",
       "parentOrganization": { "@id": "https://bouncebackfit.com/#organization" },
       "address": { "@type": "PostalAddress", "streetAddress": "215 Durham Ave", "addressLocality": "Metuchen", "addressRegion": "NJ", "postalCode": "08840", "addressCountry": "US" },
-      "openingHoursSpecification": { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], "opens": "06:00", "closes": "21:00" }
+      "openingHoursSpecification": [
+        { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "06:00", "closes": "21:00" },
+        { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Saturday", "Sunday"], "opens": "08:00", "closes": "13:00" }
+      ]
     }
   ]
 }
@@ -209,23 +218,62 @@
           </div>
           <ul class="programs__list">
             <li class="programs__item">
-              <h3>Personal Training</h3>
-              <p class="label programs__format">One-on-one</p>
-              <p>The First-Class Experience: It’s All About YOU! Throughout the entire session, the trainer focuses solely on you, ensuring you receive their complete attention.</p>
+              <h3>30+ Fit</h3>
+              <p class="label programs__format">New · Small group · 6 people max</p>
+              <p>30+ Fit is the new program based on fitness for people 30 years old and up. Taking away the gym craziness. Focusing on moving better while building balance, strength, &amp; posture through strategic exercise. Work Smarter.</p>
+              <dl class="prices">
+                <div class="prices__row"><dt>2 sessions per week</dt><dd>$379 per month</dd></div>
+                <div class="prices__row"><dt>3 sessions per week</dt><dd>$549 per month</dd></div>
+              </dl>
             </li>
             <li class="programs__item">
               <h3>Tribe Training Membership</h3>
               <!-- Owner to confirm: "Coming July 2025!" was removed because the booking page now offers trial sessions for Tribe Training Membership. -->
-              <p class="label programs__format">Small group · up to five other clients</p>
-              <p>Experience the energy in the room! This session includes up to five other clients, all receiving inspiration and support from your trainer. Your workout remains tailored to your individual goals and current fitness level.</p>
+              <p class="label programs__format">Small group · 2 to 5 people</p>
+              <p>This Small Group setting is a great way to balance your budget, busy life, and increase the impact of the trainer’s guidance. Tap into the time that works best for you, and feed off the energy of your tribe members working towards their goals.</p>
+              <dl class="prices">
+                <div class="prices__row"><dt>8 one-hour sessions · 2 per week</dt><dd>$600</dd></div>
+                <div class="prices__row"><dt>12 one-hour sessions · 3 per week</dt><dd>$852</dd></div>
+                <div class="prices__row"><dt>8 45-minute sessions · 2 per week</dt><dd>$480</dd></div>
+                <div class="prices__row"><dt>12 45-minute sessions · 3 per week</dt><dd>$684</dd></div>
+              </dl>
+            </li>
+            <li class="programs__item">
+              <h3>Personal Training</h3>
+              <p class="label programs__format">One-on-one</p>
+              <p>The First Class approach to your fitness goals. All the focus and attention is on YOU. Progress more efficiently with warm-up, workout, and cool-down stretches. All geared towards YOUR specific goals.</p>
+              <dl class="prices">
+                <div class="prices__row"><dt>8 one-hour sessions · 2 per week</dt><dd>$800</dd></div>
+                <div class="prices__row"><dt>12 one-hour sessions · 3 per week</dt><dd>$1,140</dd></div>
+                <div class="prices__row"><dt>8 45-minute sessions · 2 per week</dt><dd>$640</dd></div>
+                <div class="prices__row"><dt>12 45-minute sessions · 3 per week</dt><dd>$900</dd></div>
+              </dl>
+            </li>
+            <li class="programs__item">
+              <h3>Ramp-up Sessions</h3>
+              <p class="label programs__format">One-on-one</p>
+              <p>1 on 1 Technical sessions geared towards teaching you the specific cues and placement required to perform a workout. A necessity for newcomers and clients looking to advance to the next level.</p>
+              <dl class="prices">
+                <div class="prices__row"><dt>8 one-hour sessions</dt><dd>$660</dd></div>
+              </dl>
             </li>
             <li class="programs__item">
               <h3>Team Training</h3>
               <p class="label programs__format">Your whole team</p>
-              <p>Athlete-focused training designed for the entire team to develop new skills and refine techniques at the highest level of performance.</p>
+              <p>Private team-based training for all age ranges. Based on GOATA principles, as well as functional training. Team training will give your athletes time to bond, get stronger physically &amp; mentally, while learning techniques that keep them away from injury. Can be arranged at our location, or at your desired setting.</p>
+              <dl class="prices">
+                <div class="prices__row"><dt>Customizable</dt><dd>Price on request</dd></div>
+              </dl>
               <p class="programs__ask"><a href="#contact" data-prefill-interest="Team Training">Ask about Team Training</a></p>
             </li>
           </ul>
+          <div class="programs__payment">
+            <h3 class="label">Payment and cancellation</h3>
+            <p>No commitment. Pay for a session bundle or a monthly subscription.</p>
+            <p>Cancel a subscription before your next bill.</p>
+            <p>24-hour cancellation policy for training sessions.</p>
+            <p>No refunds.</p>
+          </div>
         </div>
       </div>
     </section>
@@ -235,16 +283,16 @@
         <div class="start grid" id="start" tabindex="-1">
           <div class="start__intro">
             <h2 class="start__title" id="start-title">Book a Free Trial</h2>
-            <p class="start__text">A complimentary <span class="start__duration">45-minute</span> trial session for Personal Training and Tribe Training Membership. Online booking is for the Woodbridge location.</p>
+            <p class="start__text">A complimentary <span class="start__duration">45-minute</span> trial session for Personal Training and Tribe Training Membership. We meet at the Woodbridge studio first, because it is more private. Trial sessions are not held in Metuchen.</p>
           </div>
           <dl class="start__options">
             <div class="start__row">
-              <dt class="label">Woodbridge</dt>
+              <dt class="label">Woodbridge studio</dt>
               <dd><a class="btn btn--primary btn--sm" href="https://book.squareup.com/appointments/djulcbvblq3mzy/location/4SBNWX3643KXJ/services" target="_blank" rel="noopener">Book online<svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg><span class="visually-hidden"> at Woodbridge (opens in a new tab)</span></a></dd>
             </div>
             <div class="start__row">
-              <dt class="label">Metuchen</dt>
-              <dd><a class="btn btn--secondary btn--sm" href="#contact" data-prefill-location="Metuchen">Message us<span class="visually-hidden"> about Metuchen</span></a></dd>
+              <dt class="label">A question first?</dt>
+              <dd><a class="btn btn--secondary btn--sm" href="#contact-form" data-message-us>Message us</a></dd>
             </div>
           </dl>
         </div>
@@ -344,8 +392,16 @@
             <p class="lead">Ready to start your fitness journey? Ask about memberships, training plans, or a free consultation.</p>
             <dl class="contact__details">
               <div class="contact__row">
+                <dt class="label">Phone</dt>
+                <dd><a href="tel:+17325967658">(732) 596-7658</a></dd>
+              </div>
+              <div class="contact__row">
                 <dt class="label">Email</dt>
                 <dd><a href="mailto:Bounce.Back.Fit.NJ@gmail.com">Bounce.Back.Fit.NJ@gmail.com</a></dd>
+              </div>
+              <div class="contact__row">
+                <dt class="label">Hours</dt>
+                <dd>By appointment.<br>Monday to Friday, 6am to 9pm<br>Saturday and Sunday, 8am to 1pm</dd>
               </div>
               <div class="contact__row">
                 <dt class="label">Woodbridge, NJ</dt>
@@ -366,7 +422,7 @@
           </div>
 
           <div class="contact__form">
-            <form class="form" action="https://docs.google.com/forms/d/e/1FAIpQLSfYNRjC6H5EDgg_xbiiTv475G62DnCZYwsOBzl3vP2gJT2CQQ/formResponse" method="post">
+            <form class="form" id="contact-form" tabindex="-1" action="https://docs.google.com/forms/d/e/1FAIpQLSfYNRjC6H5EDgg_xbiiTv475G62DnCZYwsOBzl3vP2gJT2CQQ/formResponse" method="post">
               <div class="form__pickers" hidden>
                 <fieldset class="form__set">
                   <legend class="label">Location (optional)</legend>
@@ -378,8 +434,10 @@
                 <fieldset class="form__set">
                   <legend class="label">Interested in (optional)</legend>
                   <div class="chips">
-                    <label class="chip"><input class="visually-hidden" type="checkbox" name="interest" value="Personal Training"><span>Personal Training</span></label>
+                    <label class="chip"><input class="visually-hidden" type="checkbox" name="interest" value="30+ Fit"><span>30+ Fit</span></label>
                     <label class="chip"><input class="visually-hidden" type="checkbox" name="interest" value="Tribe Training Membership"><span>Tribe Training Membership</span></label>
+                    <label class="chip"><input class="visually-hidden" type="checkbox" name="interest" value="Personal Training"><span>Personal Training</span></label>
+                    <label class="chip"><input class="visually-hidden" type="checkbox" name="interest" value="Ramp-up Sessions"><span>Ramp-up Sessions</span></label>
                     <label class="chip"><input class="visually-hidden" type="checkbox" name="interest" value="Team Training"><span>Team Training</span></label>
                     <label class="chip"><input class="visually-hidden" type="checkbox" name="interest" value="Not sure yet"><span>Not sure yet</span></label>
                   </div>
@@ -413,7 +471,7 @@
 
               <input class="visually-hidden form__trap" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
 
-              <p class="form__alert" role="alert" hidden>We could not confirm that your message was sent. It may have arrived. To be sure, email <a href="mailto:Bounce.Back.Fit.NJ@gmail.com">Bounce.Back.Fit.NJ@gmail.com</a>, or try sending again.</p>
+              <p class="form__alert" role="alert" hidden>We could not confirm that your message was sent. It may have arrived. To be sure, call <a href="tel:+17325967658">(732) 596-7658</a> or email <a href="mailto:Bounce.Back.Fit.NJ@gmail.com">Bounce.Back.Fit.NJ@gmail.com</a>, or try sending again.</p>
 
               <button class="btn btn--primary form__submit" type="submit">Send Message</button>
               <p class="form__wait" role="status"></p>
@@ -481,6 +539,7 @@
         <div class="site-footer__col site-footer__col--contact">
           <p class="label">Contact</p>
           <ul class="site-footer__list">
+            <li><a href="tel:+17325967658">(732) 596-7658</a></li>
             <li><a href="mailto:Bounce.Back.Fit.NJ@gmail.com">Bounce.Back.Fit.NJ@gmail.com</a></li>
           </ul>
         </div>

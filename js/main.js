@@ -122,6 +122,8 @@
     var busy = false;
     var PHONE_EMPTY = 'Enter a phone number.';
     var PHONE_SHORT = 'Enter a phone number with its area code, like (732) 555-0100.';
+    // Programs that are not trial sessions: a message that ticks only these gets no booking sentence (P3-39).
+    var NO_TRIAL = ['30+ Fit', 'Ramp-up Sessions', 'Team Training'];
 
     trap.name = 'company';  // unnamed in markup: a no-JS submit never sends it
     phone.removeAttribute('title');  // the no-JS tooltip; with JS our own messages say the same
@@ -208,8 +210,8 @@
       done.querySelectorAll('[data-sent]').forEach(function (dd) {
         dd.textContent = s[dd.getAttribute('data-sent')];
       });
-      // The booking page is for Woodbridge trial sessions, so no sentence when Metuchen or only Team Training is ticked.
-      sentBook.hidden = s.locations.join() === 'Metuchen' || s.interests.join() === 'Team Training';
+      // The booking page is for Woodbridge trial sessions: no sentence only when every ticked interest is not a trial.
+      sentBook.hidden = s.interests.length > 0 && s.interests.every(function (i) { return NO_TRIAL.indexOf(i) > -1; });
       clearMessage();
       clearDraft();  // the sent text must not come back after a reload
       setBusy(false);  // else the hidden button still reads "Sending…"
@@ -271,12 +273,20 @@
       );
     });
 
-    // A prefill link ticks its box and focuses it. The form scrolls to the top; on a short screen the group does.
-    document.querySelectorAll('[data-prefill-location], [data-prefill-interest]').forEach(function (link) {
+    // "Message us" (trial panel) puts focus on the form, with no box ticked. After a send the form returns first.
+    document.querySelectorAll('[data-message-us]').forEach(function (link) {
+      link.addEventListener('click', function () {
+        if (form.hidden) again.click();  // shows the form and clears the last message, as Send another message does
+        form.focus({ preventScroll: true });
+        form.scrollIntoView({ block: 'start' });  // under the header, by the form's scroll margin
+      });
+    });
+
+    // A prefill link ticks its interest box and focuses it. The form scrolls to the top; on a short screen the group does.
+    document.querySelectorAll('[data-prefill-interest]').forEach(function (link) {
       link.addEventListener('click', function () {
         if (form.hidden) again.click();  // after a send the form is hidden: show it first
-        var name = link.hasAttribute('data-prefill-location') ? 'location' : 'interest';
-        var input = form.querySelector('input[name="' + name + '"][value="' + link.getAttribute('data-prefill-' + name) + '"]');
+        var input = form.querySelector('input[name="interest"][value="' + link.getAttribute('data-prefill-interest') + '"]');
         input.checked = true;
         setTimeout(function () {
           input.focus({ preventScroll: true });  // the one scroll is below
