@@ -47,8 +47,20 @@
     }
   });
 
-  // Click-to-load video tiles. The frame's load event clears the "Loading video…" note.
-  document.querySelectorAll('.yt-lite').forEach(function (link) {
+  // Video links. Without JavaScript each one opens YouTube in a new tab, and its name says so (the markup).
+  // Here each becomes an in-page control: it loses target and rel, and its name is "Play video: <title>".
+  var videos = document.querySelectorAll('.yt-lite');
+  videos.forEach(function (link) {
+    link.removeAttribute('target');
+    link.removeAttribute('rel');
+    link.setAttribute('aria-label', 'Play video: ' + link.getAttribute('data-yt-title'));
+    link.querySelector('.yt-lite__no-js').remove();
+  });
+
+  // Click-to-load. The frame's load event clears the "Loading video…" note.
+  // A click from the keyboard has detail 0; only that one gets the focus ring (CSS .is-keyboard).
+  // Ctrl, Cmd, Alt and Shift clicks return early, so the browser follows the link as usual.
+  videos.forEach(function (link) {
     link.addEventListener('click', function (e) {
       if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
@@ -64,6 +76,7 @@
       frame.addEventListener('load', function () { note.remove(); });
       var wrap = document.createElement('div');
       wrap.className = 'yt-lite__wrap';
+      wrap.classList.toggle('is-keyboard', e.detail === 0);
       wrap.append(frame, note);
       link.replaceWith(wrap);
       frame.focus();
@@ -84,18 +97,19 @@
     var pickers = form.querySelector('.form__pickers');
     var trap = form.querySelector('.form__trap');
     var wait = form.querySelector('.form__wait');
+    var done = document.querySelector('.contact__status');
+    var again = done.querySelector('.contact__again');
+    var sentBook = done.querySelector('.contact__status-book');
     var busy = false;
     var PHONE_EMPTY = 'Enter a phone number.';
-    var PHONE_FORMAT = 'Enter a 10-digit phone number, like (732) 555-0100.';
+    var PHONE_SHORT = 'Enter a phone number with its area code, like (732) 555-0100.';
 
     trap.name = 'company';  // unnamed in markup: a no-JS submit never sends it
     pickers.hidden = false;
 
-    // Ten digits. Punctuation is ignored, and a leading 1 (country code) is allowed.
+    // At least ten digits. Spaces, punctuation, a country code and an extension are all allowed.
     function phoneOk(v) {
-      var digits = v.replace(/\D/g, '');
-      if (digits.length === 11 && digits.charAt(0) === '1') digits = digits.slice(1);
-      return digits.length === 10;
+      return v.replace(/\D/g, '').length >= 10;
     }
 
     function valid(ctrl) {
@@ -106,11 +120,35 @@
 
     function mark(ctrl, bad) {
       var msg = document.getElementById(ctrl.id + '-error');
-      if (ctrl === phone) msg.textContent = ctrl.value.trim() ? PHONE_FORMAT : PHONE_EMPTY;
+      if (ctrl === phone) msg.textContent = ctrl.value.trim() ? PHONE_SHORT : PHONE_EMPTY;
       ctrl.classList.toggle('is-invalid', bad);
       ctrl.setAttribute('aria-invalid', bad);
       ctrl.setAttribute('aria-describedby', msg.id);
       msg.hidden = !bad;
+    }
+
+    // Values of the ticked boxes in one group, in page order.
+    function ticked(name) {
+      var values = [];
+      form.querySelectorAll('input[name="' + name + '"]:checked').forEach(function (box) { values.push(box.value); });
+      return values;
+    }
+
+    // What is sent, and what the panel shows afterwards. The message is the one Google receives: one line
+    // per group with a ticked box ("Location: Woodbridge, Metuchen"), a blank line, then the typed text.
+    function summary() {
+      var lines = [['location', 'Location: '], ['interest', 'Interested in: ']].map(function (group) {
+        var values = ticked(group[0]);
+        return values.length ? group[1] + values.join(', ') : '';
+      }).filter(Boolean);
+      return {
+        name: fields[0].value.trim(),
+        phone: phone.value.trim(),
+        email: fields[2].value.trim(),
+        message: (lines.length ? lines.join('\n') + '\n\n' : '') + message.value,
+        locations: ticked('location'),
+        interests: ticked('interest')
+      };
     }
 
     // aria-disabled, not disabled: a disabled button loses keyboard focus.
@@ -120,12 +158,27 @@
       button.textContent = on ? 'Sending…' : label;
     }
 
-    function showDone() {
-      form.remove();
-      var done = document.querySelector('.contact__status');
+    // After a send the form is hidden, not removed, and the panel shows what was sent.
+    function showDone(s) {
+      done.querySelectorAll('[data-sent]').forEach(function (dd) {
+        dd.textContent = s[dd.getAttribute('data-sent')];
+      });
+      // The booking page is for Woodbridge trial sessions, so no sentence when Metuchen or only Team Training is ticked.
+      sentBook.hidden = s.locations.join() === 'Metuchen' || s.interests.join() === 'Team Training';
+      form.hidden = true;
       done.hidden = false;
       done.focus();
     }
+
+    // Send another message: name, phone and e-mail stay; the message and every box are cleared.
+    again.addEventListener('click', function () {
+      form.querySelectorAll('input[type="checkbox"]').forEach(function (box) { box.checked = false; });
+      message.value = '';
+      setBusy(false);
+      done.hidden = true;
+      form.hidden = false;
+      message.focus();
+    });
 
     form.addEventListener('input', function (e) {
       if (e.target.getAttribute('aria-invalid') === 'true') mark(e.target, !valid(e.target));
@@ -134,7 +187,7 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (busy) return;
-      if (trap.value) return showDone();  // honeypot: success shown, nothing sent
+      if (trap.value) return showDone(summary());  // honeypot: success shown, nothing sent
 
       alertBox.hidden = true;
       var first = null;
@@ -145,16 +198,10 @@
       });
       if (first) return first.focus();
 
-      // One line per group with a checked box, values in page order: "Location: Woodbridge, Metuchen".
-      var prefix = [['location', 'Location: '], ['interest', 'Interested in: ']].map(function (group) {
-        var picked = [];
-        form.querySelectorAll('input[name="' + group[0] + '"]:checked').forEach(function (input) { picked.push(input.value); });
-        return picked.length ? group[1] + picked.join(', ') : '';
-      }).filter(Boolean).join('\n');
-      if (prefix) prefix += '\n\n';
+      var s = summary();
       var body = new URLSearchParams();
       fields.forEach(function (ctrl) {
-        body.append(ctrl.name, ctrl === message ? prefix + message.value : ctrl.value.trim());
+        body.append(ctrl.name, ctrl === message ? s.message : ctrl.value.trim());
       });
 
       var controller = new AbortController();
@@ -163,7 +210,7 @@
       var settle = function () { clearTimeout(timer); clearTimeout(slow); wait.textContent = ''; };
       setBusy(true);
       fetch(form.action, { method: 'POST', mode: 'no-cors', body: body, signal: controller.signal }).then(
-        function () { settle(); showDone(); },
+        function () { settle(); showDone(s); },
         function () { settle(); setBusy(false); alertBox.hidden = false; }
       );
     });

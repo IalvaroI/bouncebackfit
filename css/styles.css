@@ -420,13 +420,13 @@ button { font: inherit; color: inherit; }
   background: var(--ink);
 }
 
-/* The frame is focused by script, so the ring does not wait for :focus-visible. It sits on the wrapper:
-   a focused iframe only matches :focus once its own page has focus, while :focus-within matches at once. */
+/* The frame is focused by script. The ring sits on the wrapper: a focused iframe only matches :focus once its
+   own page has focus, while :focus-within matches at once. It is drawn only for a keyboard start (.is-keyboard). */
 .yt-lite__wrap {
   position: relative;
 }
 
-.yt-lite__wrap:focus-within {
+.yt-lite__wrap.is-keyboard:focus-within {
   outline: 3px solid var(--focus-c);
   outline-offset: 3px;
 }
@@ -896,7 +896,8 @@ button { font: inherit; color: inherit; }
   }
 }
 
-/* How to start: an ink panel on the page grid (1–6 / 7–12). */
+/* How to start: an ink panel on the page grid (1–6 / 7–12). #start is the target of every "Book a Free Trial" link.
+   The sticky-header offset comes from html's scroll-padding-top; adding scroll-margin here would count it twice. */
 .start {
   margin-top: var(--s-16);
   padding-block: var(--s-8);
@@ -934,11 +935,6 @@ button { font: inherit; color: inherit; }
   border-top: 1px solid var(--rule-c);
 }
 
-/* Two-line labels below 64rem keep a little air. */
-.start__row .btn {
-  padding-block: var(--s-1);
-}
-
 .start__row {
   display: flex;
   flex-wrap: wrap;
@@ -949,13 +945,14 @@ button { font: inherit; color: inherit; }
   border-bottom: 1px solid var(--rule-c);
 }
 
-/* Below 48rem each button fills the panel, so the rows read as one list. */
+/* Below 48rem each button fills the panel, so the rows read as one list. Labels stay on one line. */
 .start__row dd {
   flex: 1 1 100%;
 }
 
 .start__row .btn {
   width: 100%;
+  white-space: nowrap;
 }
 
 @media (min-width: 48rem) {
@@ -1002,11 +999,8 @@ button { font: inherit; color: inherit; }
     padding-inline: 0 var(--s-8);
   }
 
-  /* One layout from 64rem: labels stay on one line. */
   .start__row .btn {
-    padding-block: 0;
     padding-inline: var(--s-3);
-    white-space: nowrap;
   }
 
   .start__row {
@@ -1025,8 +1019,9 @@ button { font: inherit; color: inherit; }
   row-gap: var(--s-12);
 }
 
+/* The theme comes first, so it sits above the tile. */
 .story__theme {
-  margin-top: var(--s-6);
+  margin-bottom: var(--s-4);
 }
 
 .story__quote {
@@ -1146,12 +1141,15 @@ button { font: inherit; color: inherit; }
   border-top: 1px solid var(--rule-c);
 }
 
-.contact__row {
+/* The sent summary (.contact__sent-row) uses the same rows. */
+.contact__row,
+.contact__sent-row {
   padding-block: var(--s-4);
   border-bottom: 1px solid var(--rule-c);
 }
 
-.contact__row dt {
+.contact__row dt,
+.contact__sent-row dt {
   margin-bottom: var(--s-2);
 }
 
@@ -1159,10 +1157,12 @@ button { font: inherit; color: inherit; }
   min-width: 0;
 }
 
-.contact__note {
-  margin-top: var(--s-2);
-  font-size: var(--fs-small);
-  color: var(--fg-muted);
+/* Booking button under the Woodbridge address and Directions: its own line, hugging its label. */
+.contact__book {
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  margin-top: var(--s-4);
 }
 
 /* Inline links: padding widens the hit area. */
@@ -1186,10 +1186,40 @@ button { font: inherit; color: inherit; }
   margin-bottom: var(--s-3);
 }
 
+/* What was sent: a small heading, then rows that match the contact details. */
+.contact__sent-title {
+  margin: var(--s-8) 0 var(--s-3);
+}
+
+.contact__sent {
+  border-top: 1px solid var(--rule-c);
+}
+
+.contact__sent-row dd {
+  overflow-wrap: anywhere;
+  white-space: pre-line;  /* the message keeps the line breaks it was sent with */
+}
+
+.contact__status-book,
+.contact__again {
+  margin-top: var(--s-8);
+}
+
+/* One line at 320px: the padding matches the small buttons (.btn--sm), so the label fits the column. */
+.contact__again {
+  padding-inline: var(--s-4);
+  white-space: nowrap;
+}
+
 /* Fields post to the Google Form. Chips are checkbox inputs. */
 .form {
   display: grid;
   gap: var(--s-6);
+}
+
+/* After a send the form is hidden, not removed. Its display rule above would otherwise win. */
+.form[hidden] {
+  display: none;
 }
 
 .form__set {
@@ -1255,11 +1285,12 @@ button { font: inherit; color: inherit; }
 }
 
 .chip span {
+  position: relative;  /* the check mark is placed on the box */
   display: flex;
   flex: 1;
   align-items: center;
   min-height: var(--hit);
-  padding: var(--s-2) var(--s-4);
+  padding: var(--s-2);  /* snug, so box and longest word fit a half-width cell at 320px */
   border: 1px solid var(--field-border);
   border-radius: var(--radius);
   background: var(--paper);
@@ -1273,6 +1304,29 @@ button { font: inherit; color: inherit; }
   background: var(--ink);
   border-color: var(--ink);
   color: var(--paper);
+}
+
+/* The box sits left of the label, in the chip's text colour. Checked, its check mark is an L made of two borders. */
+.chip span::before {
+  content: "";
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-inline-end: var(--s-2);
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+}
+
+.chip input:checked + span::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(var(--s-2) + .5625rem);  /* the box's centre: padding, then half the box */
+  width: .3125rem;
+  height: .625rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translate(-50%, -50%) rotate(45deg);
 }
 
 .chip input:focus-visible + span {
