@@ -993,11 +993,20 @@ button { font: inherit; color: inherit; }
   }
 }
 
+/* Programs ends above the trial section, which carries the space between them. */
+.programs {
+  padding-bottom: 0;
+}
+
+/* How to start is a section of its own, on the same alt surface. Its top padding is the space above the panel. */
+.start-section {
+  padding-block: var(--s-16) var(--section-y);
+}
+
 /* How to start: an ink panel on the page grid (1–6 / 7–12). #start is the target of every "Book a Free Trial" link.
    The sticky-header offset comes from html's scroll-padding-top. The extra margin is spacing only: it keeps the
    focus ring, which is drawn 6px outside the panel, clear of the header. */
 .start {
-  margin-top: var(--s-16);
   padding-block: var(--s-8);
   border-radius: var(--radius);
   scroll-margin-top: var(--s-4);
@@ -1316,6 +1325,7 @@ button { font: inherit; color: inherit; }
 .form {
   display: grid;
   gap: var(--s-6);
+  scroll-margin-top: var(--s-4);  /* a link that ticks a box scrolls the whole form to here, under the header */
 }
 
 /* After a send the form is hidden, not removed. Its display rule above would otherwise win. */
@@ -1329,7 +1339,7 @@ button { font: inherit; color: inherit; }
   scroll-margin-top: 2.5rem;
 }
 
-/* A link that ticks a box scrolls its group here, so the legend is in view below the header. */
+/* Used when the whole form cannot show the ticked box (a short screen): its group scrolls here instead. */
 .form__set {
   min-width: 0;
   margin: 0;
@@ -1455,7 +1465,7 @@ button { font: inherit; color: inherit; }
   min-width: 13.1em;
 }
 
-/* Live region for the slow-send note. */
+/* Live region under Send: the sending notes, and the list of fields to check. */
 .form__wait {
   font-size: var(--fs-small);
   color: var(--fg-muted);

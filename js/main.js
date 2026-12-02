@@ -126,10 +126,10 @@
     var PHONE_SHORT = 'Enter a phone number with its area code, like (732) 555-0100.';
 
     trap.name = 'company';  // unnamed in markup: a no-JS submit never sends it
+    phone.removeAttribute('title');  // the no-JS tooltip; with JS our own messages say the same
     pickers.hidden = false;
 
-    // The four values are kept in sessionStorage, so a reload in this tab does not wipe them. Storage can be
-    // blocked or full: then the form simply starts empty and nothing else changes.
+    // Values are kept in sessionStorage for this tab. If storage is blocked, the form starts empty.
     var DRAFT = 'bbf-contact-draft';
     function saveDraft() {
       try { sessionStorage.setItem(DRAFT, JSON.stringify(fields.map(function (c) { return c.value; }))); } catch (err) { /* not kept */ }
@@ -203,8 +203,7 @@
       message.value = '';
     }
 
-    // After a send the form is hidden, not removed, and the panel shows what was sent. The message and boxes are
-    // cleared too: Back brings the form back with its values, and a second Send must not post the same text again.
+    // The form is hidden, not removed. The message and boxes are cleared too, so Back cannot resend the text.
     function showDone(s) {
       done.querySelectorAll('[data-sent]').forEach(function (dd) {
         dd.textContent = s[dd.getAttribute('data-sent')];
@@ -248,7 +247,7 @@
         return no;
       });
       if (bad.length) {
-        // The status line under Send names every invalid field, so a screen reader hears all of them, not only the first.
+        // The status line under Send names every invalid field, for screen readers too.
         wait.textContent = 'Check ' + bad.length + (bad.length === 1 ? ' field: ' : ' fields: ') +
           bad.map(function (ctrl) { return ctrl.labels[0].textContent.replace('(required)', '').trim(); }).join(', ') + '.';
         return bad[0].focus();
@@ -275,8 +274,8 @@
       );
     });
 
-    // A prefill link ticks its box and puts focus on that box, so the tick is announced. The group's legend is
-    // scrolled into view (the box itself is 1px, drawn by its label). Runs after the link's own jump to #contact.
+    // A prefill link ticks its box and focuses it, so the tick is announced. The form then scrolls to the top of the
+    // screen; on a short screen that would leave the box off the bottom, so its group scrolls instead.
     document.querySelectorAll('[data-prefill-location], [data-prefill-interest]').forEach(function (link) {
       link.addEventListener('click', function () {
         if (form.hidden) again.click();  // after a send the form is hidden: show it, so the box below is seen
@@ -285,8 +284,12 @@
         if (!input) return;
         input.checked = true;
         setTimeout(function () {
-          input.focus({ preventScroll: true });
-          input.closest('fieldset').scrollIntoView({ block: 'start' });
+          input.focus({ preventScroll: true });  // the one scroll is below
+          // Measured from the form's top, so a smooth scroll still under way does not change the result.
+          var landing = parseFloat(getComputedStyle(form).scrollMarginTop) + parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+          var boxBottom = input.closest('.chip').getBoundingClientRect().bottom - form.getBoundingClientRect().top + landing;
+          if (boxBottom > innerHeight) input.closest('fieldset').scrollIntoView({ block: 'start' });
+          else form.scrollIntoView({ block: 'start' });
         }, 0);
       });
     });
