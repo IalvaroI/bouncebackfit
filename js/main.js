@@ -16,9 +16,8 @@
 
   // Both pages carry the header, so the menu is always present.
   var wide = window.matchMedia('(min-width: 64rem)');
-  // Moving the open panel, or hiding the Menu button, drops keyboard focus. Keep it in the header: on the CTA.
-  // Where focus last was is recorded as it moves: the browser can drop focus from a control as it hides it,
-  // before any resize event, so the focus state is not read at the breakpoint.
+  // Moving the open panel, or hiding the Menu button, drops keyboard focus: keep it on the CTA. Focus is recorded
+  // as it moves, since the browser can drop it as a control hides, before any resize event.
   var inMenu = false;
   document.addEventListener('focusin', function (e) {
     inMenu = nav.contains(e.target) || e.target === toggle;
@@ -48,18 +47,21 @@
       target.focus({ preventScroll: true });
     }
   });
-  // Focus leaving the panel closes it, so it never covers the control that has focus.
-  // Focus going to the menu button is left to the button's own click, which toggles the panel.
-  nav.addEventListener('focusout', function (e) {
+  // Focus leaving the panel or the Menu button closes it. Focus moving to the Menu button is left to its click.
+  // A window blur also reports focusout, but the button keeps focus then, so the panel stays open.
+  document.addEventListener('focusout', function (e) {
     var to = e.relatedTarget;
     if (toggle.getAttribute('aria-expanded') !== 'true' || (to && (nav.contains(to) || to === toggle))) return;
     setTimeout(function () {  // after focus has landed
-      if (toggle.getAttribute('aria-expanded') === 'true' && !nav.contains(document.activeElement)) setOpen(false);
+      var at = document.activeElement;
+      if (toggle.getAttribute('aria-expanded') === 'true' && at !== toggle && !nav.contains(at)) setOpen(false);
     }, 0);
   });
   // A tap on the page (outside the header) closes an open panel.
   document.addEventListener('click', function (e) {
-    if (toggle.getAttribute('aria-expanded') === 'true' && !e.target.closest('.site-header')) setOpen(false);
+    if (e.target.closest('.site-header')) return;
+    inMenu = false;  // the tap put focus on the page, not in the menu
+    if (toggle.getAttribute('aria-expanded') === 'true') setOpen(false);
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
@@ -70,18 +72,14 @@
 
   // Video links. Without JavaScript each one opens YouTube in a new tab, and its name says so (the markup).
   // Here each becomes an in-page control: it loses target and rel, and its name is "Play video: <title>".
-  var videos = document.querySelectorAll('.yt-lite');
-  videos.forEach(function (link) {
+  // Click-to-load. The frame's load event clears the "Loading video…" note.
+  // A click from the keyboard has detail 0; only that one gets the focus ring (CSS .is-keyboard).
+  // Ctrl, Cmd, Alt and Shift clicks return early, so the browser follows the link as usual.
+  document.querySelectorAll('.yt-lite').forEach(function (link) {
     link.removeAttribute('target');
     link.removeAttribute('rel');
     link.setAttribute('aria-label', 'Play video: ' + link.getAttribute('data-yt-title'));
     link.querySelector('.yt-lite__no-js').remove();
-  });
-
-  // Click-to-load. The frame's load event clears the "Loading video…" note.
-  // A click from the keyboard has detail 0; only that one gets the focus ring (CSS .is-keyboard).
-  // Ctrl, Cmd, Alt and Shift clicks return early, so the browser follows the link as usual.
-  videos.forEach(function (link) {
     link.addEventListener('click', function (e) {
       if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
@@ -142,14 +140,10 @@
       if (Array.isArray(saved)) fields.forEach(function (c, i) { c.value = typeof saved[i] === 'string' ? saved[i] : ''; });
     } catch (err) { /* unreadable: start empty */ }
 
-    // At least ten digits. Spaces, punctuation, a country code and an extension are all allowed.
-    function phoneOk(v) {
-      return v.replace(/\D/g, '').length >= 10;
-    }
-
     function valid(ctrl) {
       var v = ctrl.value.trim();
-      if (ctrl === phone) return phoneOk(v);
+      // At least ten digits. Spaces, punctuation, a country code and an extension are all allowed.
+      if (ctrl === phone) return v.replace(/\D/g, '').length >= 10;
       return ctrl.type === 'email' ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) : v !== '';
     }
 
@@ -158,12 +152,18 @@
       if (ctrl === phone) msg.textContent = ctrl.value.trim() ? PHONE_SHORT : PHONE_EMPTY;
       ctrl.classList.toggle('is-invalid', bad);
       ctrl.setAttribute('aria-invalid', bad);
-      // The phone hint stays described while the field is empty or valid. Once a wrong number is typed, its error
-      // already repeats the hint, so the error alone is described.
+      // The phone hint stays described, except once a wrong number is typed: the error then repeats it.
       var ids = bad ? [msg.id] : [];
       if (ctrl === phone && !(bad && ctrl.value.trim())) ids.unshift('contact-phone-hint');
       ctrl.setAttribute('aria-describedby', ids.join(' ') || msg.id);
       msg.hidden = !bad;
+    }
+
+    // The line under Send names the fields still marked invalid, in page order. Empty when none is.
+    function checkLine() {
+      var list = fields.filter(function (c) { return c.getAttribute('aria-invalid') === 'true'; });
+      wait.textContent = list.length ? 'Check ' + list.length + (list.length === 1 ? ' field: ' : ' fields: ') +
+        list.map(function (c) { return c.labels[0].firstChild.textContent.trim(); }).join(', ') + '.' : '';
     }
 
     // Values of the ticked boxes in one group, in page order.
@@ -173,20 +173,20 @@
       return values;
     }
 
-    // What is sent, and what the panel shows afterwards. The message is the one Google receives: one line
-    // per group with a ticked box ("Location: Woodbridge, Metuchen"), a blank line, then the typed text.
+    // What is sent, and shown afterwards: one line per group with a ticked box, a blank line, then the text.
     function summary() {
-      var lines = [['location', 'Location: '], ['interest', 'Interested in: ']].map(function (group) {
-        var values = ticked(group[0]);
-        return values.length ? group[1] + values.join(', ') : '';
-      }).filter(Boolean);
+      var locations = ticked('location');
+      var interests = ticked('interest');
+      var lines = [];
+      if (locations.length) lines.push('Location: ' + locations.join(', '));
+      if (interests.length) lines.push('Interested in: ' + interests.join(', '));
       return {
         name: fields[0].value.trim(),
         phone: phone.value.trim(),
         email: fields[2].value.trim(),
         message: (lines.length ? lines.join('\n') + '\n\n' : '') + message.value,
-        locations: ticked('location'),
-        interests: ticked('interest')
+        locations: locations,
+        interests: interests
       };
     }
 
@@ -212,18 +212,17 @@
       sentBook.hidden = s.locations.join() === 'Metuchen' || s.interests.join() === 'Team Training';
       clearMessage();
       clearDraft();  // the sent text must not come back after a reload
+      setBusy(false);  // else the hidden button still reads "Sending…"
       form.hidden = true;
       done.hidden = false;
       done.focus({ preventScroll: true });
       done.scrollIntoView({ block: 'start' });  // the panel is taller than most phones: start at its heading
     }
 
-    // Send another message: name, phone and e-mail stay; the message and every box are cleared. The stored draft is
-    // rewritten to match, so a reload keeps the three contact fields that are still on screen.
+    // Send another message: name, phone and e-mail stay; the message and boxes are cleared. The draft is rewritten.
     again.addEventListener('click', function () {
       clearMessage();
       saveDraft();
-      setBusy(false);
       done.hidden = true;
       form.hidden = false;
       message.focus();
@@ -231,6 +230,7 @@
 
     form.addEventListener('input', function (e) {
       if (e.target.getAttribute('aria-invalid') === 'true') mark(e.target, !valid(e.target));
+      if (!busy) checkLine();  // a field fixed here drops out of the line at once
       saveDraft();
     });
 
@@ -240,16 +240,13 @@
       if (trap.value) return showDone(summary());  // honeypot: success shown, nothing sent
 
       alertBox.hidden = true;
-      wait.textContent = '';
       var bad = fields.filter(function (ctrl) {
-        var no = !valid(ctrl);
-        mark(ctrl, no);
-        return no;
+        var invalid = !valid(ctrl);
+        mark(ctrl, invalid);
+        return invalid;
       });
       if (bad.length) {
-        // The status line under Send names every invalid field, for screen readers too.
-        wait.textContent = 'Check ' + bad.length + (bad.length === 1 ? ' field: ' : ' fields: ') +
-          bad.map(function (ctrl) { return ctrl.labels[0].textContent.replace('(required)', '').trim(); }).join(', ') + '.';
+        checkLine();  // names every invalid field, for screen readers too
         return bad[0].focus();
       }
 
@@ -274,18 +271,16 @@
       );
     });
 
-    // A prefill link ticks its box and focuses it, so the tick is announced. The form then scrolls to the top of the
-    // screen; on a short screen that would leave the box off the bottom, so its group scrolls instead.
+    // A prefill link ticks its box and focuses it. The form scrolls to the top; on a short screen the group does.
     document.querySelectorAll('[data-prefill-location], [data-prefill-interest]').forEach(function (link) {
       link.addEventListener('click', function () {
-        if (form.hidden) again.click();  // after a send the form is hidden: show it, so the box below is seen
+        if (form.hidden) again.click();  // after a send the form is hidden: show it first
         var name = link.hasAttribute('data-prefill-location') ? 'location' : 'interest';
         var input = form.querySelector('input[name="' + name + '"][value="' + link.getAttribute('data-prefill-' + name) + '"]');
-        if (!input) return;
         input.checked = true;
         setTimeout(function () {
           input.focus({ preventScroll: true });  // the one scroll is below
-          // Measured from the form's top, so a smooth scroll still under way does not change the result.
+          // Measured from the form's top: a smooth scroll still under way does not change it.
           var landing = parseFloat(getComputedStyle(form).scrollMarginTop) + parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
           var boxBottom = input.closest('.chip').getBoundingClientRect().bottom - form.getBoundingClientRect().top + landing;
           if (boxBottom > innerHeight) input.closest('fieldset').scrollIntoView({ block: 'start' });

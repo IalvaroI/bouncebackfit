@@ -476,7 +476,6 @@ button { font: inherit; color: inherit; }
   top: 0;
   left: 0;
   max-width: none;
-  margin: 0;
   padding: var(--s-4);
   color: var(--on-dark-muted);
   pointer-events: none;
@@ -517,8 +516,8 @@ button { font: inherit; color: inherit; }
   }
 }
 
-/* Focusing a control in the header scrolls the page by the scroll padding (Chromium: 422px from 5130) when the
-   header is sticky. Its controls then need a scroll margin that cancels the padding; with the header static it is 0. */
+/* Focusing a control in the header scrolls the page by the scroll padding when the header is sticky. Its controls
+   then need a scroll margin that cancels the padding; with the header static it is 0. */
 .site-header a,
 .nav-toggle {
   scroll-margin-top: calc(var(--header-offset) * -1);
@@ -1465,15 +1464,11 @@ button { font: inherit; color: inherit; }
   min-width: 13.1em;
 }
 
-/* Live region under Send: the sending notes, and the list of fields to check. */
-.form__wait {
-  font-size: var(--fs-small);
-  color: var(--fg-muted);
-}
-
-/* Format hint under a field label, and the note under Send: the same small muted text. */
+/* Small muted text: the format hint under a field label, the note under Send, and the live line under Send
+   (the sending notes and the list of fields to check). */
 .form__hint,
-.form__note {
+.form__note,
+.form__wait {
   font-size: var(--fs-small);
   color: var(--fg-muted);
 }
@@ -1634,7 +1629,9 @@ button { font: inherit; color: inherit; }
   .hero__figure,
   .skip-link,
   .js .nav-toggle,
+  .site-nav,
   .js .site-nav,
+  .js .site-nav.is-open,
   .site-header__cta,
   .yt-lite,
   .form,
