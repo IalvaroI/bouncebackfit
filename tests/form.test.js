@@ -759,7 +759,7 @@ const checks = [
           woodbridge: [...rows[3].querySelector('dd').children].map((c) => c.tagName + ':' + c.textContent.replace(/\s+/g, ' ').trim()),
           hours: rows[2].querySelector('dd').innerText.replace(/\s+/g, ' ').trim(),  // innerText keeps the line breaks as spaces
           phone: rows[0].querySelector('dd a').getAttribute('href'),
-          note: !!document.querySelector('.contact__note'),
+          notes: [...document.querySelectorAll('.contact__note')].map((n) => n.closest('.contact__row').querySelector('dt').textContent + ': ' + n.textContent),
         };
       });
       assert(r.labels.join() === 'Phone,Email,Hours,Woodbridge, NJ,Metuchen, NJ', `rows: ${r.labels}`);
@@ -767,7 +767,8 @@ const checks = [
       assert(r.hours === 'By appointment. Monday to Friday, 6am to 9pm Saturday and Sunday, 8am to 1pm', `hours: ${r.hours}`);
       assert(r.woodbridge.join(' | ') === 'ADDRESS:94 Green St, Woodbridge, NJ 07095 | A:Directions to Woodbridge (opens in a new tab) | A:Book online at Woodbridge (opens in a new tab)',
         `Woodbridge block: ${r.woodbridge}`);
-      assert(!r.note, 'the "Woodbridge location" note is still there');
+      // The only note is under the Metuchen address: the owner holds trial sessions at Woodbridge only.
+      assert(r.notes.join(' | ') === 'Metuchen, NJ: Trial sessions are held at the Woodbridge studio.', `contact notes: ${r.notes.join(' | ')}`);
     });
   }],
 
@@ -1431,9 +1432,15 @@ const checks = [
       assert(!/five other clients/.test(await page.content()), 'the old Tribe wording is still on the page');
       const payment = await page.evaluate(() => {
         const box = document.querySelector('.programs__payment');
-        return { title: box.querySelector('h3').textContent, lines: [...box.querySelectorAll('p')].map((p) => p.textContent), after: box.previousElementSibling.classList.contains('programs__list') };
+        return {
+          title: box.querySelector('.programs__payment-title').textContent,
+          heading: !!box.querySelector('h1, h2, h3, h4'),  // a heading here would read as a sixth program in the headings list
+          lines: [...box.querySelectorAll('p:not(.label)')].map((p) => p.textContent),
+          after: box.previousElementSibling.classList.contains('programs__list'),
+        };
       });
       assert(payment.title === 'Payment and cancellation', `payment title: ${payment.title}`);
+      assert(!payment.heading, 'the payment block has a heading element');
       assert(payment.lines.join(' / ') === 'No commitment. Pay for a session bundle or a monthly subscription. / Cancel a subscription before your next bill. / 24-hour cancellation policy for training sessions. / No refunds.', `payment lines: ${payment.lines}`);
       assert(payment.after, 'the payment block does not follow the programs list');
     });
@@ -1667,7 +1674,7 @@ const checks = [
     await run(browser, {}, async ({ page }) => {
       const r = await page.evaluate(() => {
         const text = document.body.innerText;
-        const payment = [...document.querySelectorAll('.programs__payment p')].map((p) => p.textContent);
+        const payment = [...document.querySelectorAll('.programs__payment p:not(.label)')].map((p) => p.textContent);
         return { amounts: text.match(/\$[\d,]+/g) || [], tbd: /TBD/.test(text), payment };
       });
       // From the owner's 2026 price list and the Price on request row; written out here, in page order.

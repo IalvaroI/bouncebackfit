@@ -993,6 +993,7 @@ button { font: inherit; color: inherit; }
 
 .prices__row {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--s-2) var(--s-4);
@@ -1000,11 +1001,23 @@ button { font: inherit; color: inherit; }
   border-bottom: 1px solid var(--rule-c);
 }
 
+/* The package takes the room left beside the price and wraps inside it. Its basis is 0, so the row only stacks when
+   the price cannot sit beside the package's longest word (320px under text spacing). */
+.prices__row dt {
+  flex: 1 1 0;
+}
+
 .prices__row dd {
   flex: none;
+  margin-left: auto;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* Between two programs the next entry's top rule is the only hairline: the last price row drops its own. */
+.programs__item:not(:last-child) .prices__row:last-child {
+  border-bottom: 0;
 }
 
 /* Payment and cancellation: the owner's four lines, under the last program. */
@@ -1012,9 +1025,8 @@ button { font: inherit; color: inherit; }
   margin-top: var(--s-8);
 }
 
-.programs__payment h3 {
+.programs__payment-title {
   margin-bottom: var(--s-3);
-  font-stretch: 100%;
 }
 
 @media (min-width: 64rem) {
@@ -1513,13 +1525,18 @@ button { font: inherit; color: inherit; }
   min-width: 13.1em;
 }
 
-/* Small muted text: the format hint under a field label, the note under Send, and the live line under Send
-   (the sending notes and the list of fields to check). */
+/* Small muted text: the format hint under a field label, the note under Send, the live line under Send
+   (the sending notes and the list of fields to check), and the note under the Metuchen address. */
 .form__hint,
 .form__note,
-.form__wait {
+.form__wait,
+.contact__note {
   font-size: var(--fs-small);
   color: var(--fg-muted);
+}
+
+.contact__note {
+  margin-top: var(--s-2);
 }
 
 .form__hint span {

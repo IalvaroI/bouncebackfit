@@ -27,7 +27,7 @@ One label, one destination:
 - "Book a Free Trial" (header, hero, footer) scrolls to the trial panel, `#start`. On `404.html` it goes to `/#start`.
 - "Book online" opens the Square booking page in a new tab. It appears only next to the Woodbridge name, because the booking page is for the Woodbridge studio: in the trial panel and in Contact. The "Message sent" panel links to it too.
 - "Message us" (trial panel) scrolls to the contact form with no box ticked and puts focus on the form. "Ask about Team Training" (Programs) scrolls to the form, ticks Team Training and puts focus on that box. After a message is sent, either link first shows the form again.
-- Trials are at the Woodbridge studio only. The trial sub-line says so, and Metuchen is not offered for trials anywhere on the page.
+- Trials are held at the Woodbridge studio only. The trial sub-line says so, and "Book online" appears only for Woodbridge.
 
 ## Editing
 
@@ -91,13 +91,12 @@ On the page now, taken from the old site or inferred, and not yet confirmed:
 - Tribe Training Membership is running. "Coming July 2025!" was removed because the booking page offers trial sessions for it.
 - The program names differ between the owner's price list and the booking page. The page uses "Personal Training" and "Tribe Training Membership" (the booking page's names); the price list says "Private Training Sessions" and "Tribe Training Sessions".
 - Tribe is "2 to 5 people" on the price list. The old site said "up to five other clients"; that wording is gone.
-- The trial is for Personal Training and Tribe Training Membership. Does it also cover 30+ Fit and Ramp-up Sessions? The page says no.
+- The trial is for Personal Training and Tribe Training Membership. Does it also cover 30+ Fit and Ramp-up Sessions? The page does not say.
 - 30+ Fit: where and when it runs is not stated. Its label says "6 people max", from the owner's message.
 - "GOATA" (Team Training) is not explained anywhere.
 - The 30+ Fit description came from a chat message and may need the owner's polish.
-- The phone number and the hours are shown for both studios, in the contact details and in the structured data. Does one phone number and one set of hours serve both?
+- The phone number and hours appear once in the visible contact details, and for each studio in the structured data. Does one phone number and one set of hours serve both studios?
 - The trial is called "free". The booking page calls it "complimentary" once a session is confirmed.
-- "Online booking is for the Woodbridge location." The booking page shows that one studio.
 - The three quotes come from YouTube auto-captions. Check each against its video. The speakers are described, not named: "Client for over 10 years", "Bounce Back Fitness client", "Client, after rotator cuff surgery".
 - The numbers: 500+ clients helped, 10+ years experience (the studio's age, or the trainers' experience?), 2 locations.
 - In the structured data only, copied from the old site: payment by cash and credit card.
@@ -106,20 +105,23 @@ On the page now, taken from the old site or inferred, and not yet confirmed:
 
 Not on the page, and asked for most often in usability walkthroughs:
 
+- How a subscription is cancelled (phone, email, in person), and whether the 24-hour rule also covers subscriptions.
+- Whether a bundle price is paid once for the listed sessions. The page shows it as the price of the bundle.
+- Which programs run at Metuchen.
 - Parking at each studio.
 - Who reads the messages and how soon they are answered. Does the form really need a phone number?
 - Who the trainers are, and their qualifications.
 - What happens in a trial session, what to bring, and whether beginners or people after surgery need anything first.
-- Team Training: where it runs, how long a session is, and how a team gets a quote.
+- Team Training: how long a session is, how a quote is worked out, which studio when it is held at the studio, and what is needed for athletes under 18.
 - Can existing clients book regular sessions on the booking page, or only trials?
 
 Before launch:
 
-- Send one real message through the form and check that it arrives in the Google Form responses.
+- Send one real message through the form and check that it arrives in the Google Form responses. No test has ever posted to the real form.
 - Check the "Hard to Stay Consistent" still: the play button sits over the client.
 
 ## Deploy
 
 Any static host works. Publish the repository root with no build command, and make sure the host serves `404.html` for unknown paths. `README.md` and `tests/` are not part of the site; leave them out of the published files if the host allows it.
 
-The pages' canonical and social-preview addresses use `https://bouncebackfit.com`. When this was written, that domain answered with a certificate for another name and `www.bouncebackfit.com` had no DNS record. Fix both at launch.
+The pages' canonical and social-preview addresses use `https://bouncebackfit.com`. The domain is registered at Squarespace, so its DNS records are changed there. When this was written, the domain answered with a certificate for another name and `www.bouncebackfit.com` had no DNS record. At launch, add both names as custom domains on the new host so it issues a certificate, then point both at it in Squarespace's DNS settings.
