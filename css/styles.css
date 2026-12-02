@@ -1195,7 +1195,7 @@ button { font: inherit; color: inherit; }
   display: flex;
   width: max-content;
   max-width: 100%;
-  margin-top: calc(var(--s-4) + .25rem);  /* 10px clear of the Directions link above */
+  margin-top: var(--s-6);  /* clear of the Directions link above */
 }
 
 /* Inline links: padding widens the hit area. */
