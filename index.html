@@ -84,7 +84,7 @@
         { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "06:00", "closes": "21:00" },
         { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Saturday", "Sunday"], "opens": "08:00", "closes": "13:00" }
       ],
-      "makesOffer": { "@type": "Offer", "name": "Trial Session", "description": "45-minute trial session for Personal Training and Tribe Training Membership. Complimentary once the session is confirmed.", "url": "https://book.squareup.com/appointments/djulcbvblq3mzy/location/4SBNWX3643KXJ/services" },
+      "makesOffer": { "@type": "Offer", "name": "Trial Session", "description": "Complimentary 45-minute trial session for Personal Training and Tribe Training Membership.", "url": "https://book.squareup.com/appointments/djulcbvblq3mzy/location/4SBNWX3643KXJ/services" },
       "potentialAction": { "@type": "ReserveAction", "target": "https://book.squareup.com/appointments/djulcbvblq3mzy/location/4SBNWX3643KXJ/services" }
     },
     {
@@ -129,7 +129,7 @@
           <li><a class="label site-nav__link" href="#contact">Contact</a></li>
         </ul>
       </nav>
-      <a class="btn btn--primary btn--sm site-header__cta" href="#start"><span class="site-header__cta-text"><span class="site-header__cta-lead">Book a </span>Free Trial</span></a>
+      <a class="btn btn--primary btn--sm site-header__cta" href="#start"><span class="site-header__cta-text"><span class="site-header__cta-lead visually-hidden">Book a </span>Trial Session</span></a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
         <svg class="icon nav-toggle__icon nav-toggle__icon--menu" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         <svg class="icon nav-toggle__icon nav-toggle__icon--close" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
@@ -156,10 +156,10 @@
             <p class="lead hero__lead">Helping you recover from injuries, improve movement, and build lasting strength.</p>
             <div class="hero__cta">
               <div class="hero__actions">
-                <a class="btn btn--primary" href="#start">Book a Free Trial</a>
+                <a class="btn btn--primary" href="#start">Book a Trial Session</a>
                 <a class="btn btn--secondary" href="#programs">View Programs</a>
               </div>
-              <p class="hero__trial">45-minute trial session at Woodbridge, complimentary once your session is confirmed. For Personal Training and Tribe Training Membership.</p>
+              <p class="hero__trial">Complimentary 45-minute trial session at Woodbridge, for Personal Training and Tribe Training Membership.</p>
             </div>
           </div>
           <figure class="hero__figure">
@@ -222,9 +222,12 @@
               <p class="label programs__format">New · Small group · 6 people max</p>
               <p>30+ Fit is the new program based on fitness for people 30 years old and up. Taking away the gym craziness. Focusing on moving better while building balance, strength, &amp; posture through strategic exercise. Work Smarter.</p>
               <dl class="prices">
+                <div class="prices__row"><dt>Trial week · promotion</dt><dd>$29</dd></div>
                 <div class="prices__row"><dt>2 sessions per week</dt><dd>$379 per month</dd></div>
                 <div class="prices__row"><dt>3 sessions per week</dt><dd>$549 per month</dd></div>
               </dl>
+              <p class="programs__usual">The usual trial is one complimentary class.</p>
+              <p class="programs__ask"><a href="#contact" data-prefill-interest="30+ Fit">Ask about the 30+ Fit trial week</a></p>
             </li>
             <li class="programs__item">
               <h3>Tribe Training Membership</h3>
@@ -270,7 +273,8 @@
           <div class="programs__payment">
             <p class="label programs__payment-title">Payment and cancellation</p>
             <p>No commitment. Pay for a session bundle or a monthly subscription.</p>
-            <p>Cancel a subscription before your next bill.</p>
+            <p>A session bundle is a one-time payment. Renew when you choose.</p>
+            <p>Cancel a subscription by <a href="mailto:Bounce.Back.Fit.NJ@gmail.com" aria-label="emailing us at Bounce.Back.Fit.NJ@gmail.com">emailing us</a> before your next bill.</p>
             <p>24-hour cancellation policy for training sessions.</p>
             <p>No refunds.</p>
           </div>
@@ -282,13 +286,17 @@
       <div class="container">
         <div class="start grid" id="start" tabindex="-1">
           <div class="start__intro">
-            <h2 class="start__title" id="start-title">Book a Free Trial</h2>
-            <p class="start__text">A <span class="start__duration">45-minute</span> trial session for Personal Training and Tribe Training Membership, complimentary once your session is confirmed. We meet at the Woodbridge studio first, because it is more private. Trial sessions are not held in Metuchen.</p>
+            <h2 class="start__title" id="start-title">Book a Trial Session</h2>
+            <p class="start__text">A complimentary <span class="start__duration">45-minute</span> trial session for Personal Training and Tribe Training Membership. If you cancel at the last minute or do not show up, a charge may be required in the future. We meet at the Woodbridge studio first, because it is more private. Trial sessions are not held in Metuchen.</p>
           </div>
           <dl class="start__options">
             <div class="start__row">
-              <dt class="label">Woodbridge studio</dt>
+              <dt class="label">Trial session · Woodbridge</dt>
               <dd><a class="btn btn--primary btn--sm" href="https://book.squareup.com/appointments/djulcbvblq3mzy/location/4SBNWX3643KXJ/services" target="_blank" rel="noopener">Book online<svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg><span class="visually-hidden"> at Woodbridge (opens in a new tab)</span></a></dd>
+            </div>
+            <div class="start__row">
+              <dt class="label">30+ Fit trial week · $29</dt>
+              <dd><a class="btn btn--secondary btn--sm" href="#contact-form" data-prefill-interest="30+ Fit">Message us<span class="visually-hidden"> about the 30+ Fit trial week</span></a></dd>
             </div>
             <div class="start__row">
               <dt class="label">A question first?</dt>
@@ -357,6 +365,7 @@
     <section class="section section--dark" id="about" aria-labelledby="about-title">
       <div class="container">
         <h2 class="section__title" id="about-title">About Bounce&nbsp;Back Fitness</h2>
+        <p class="lead about__lead">We believe that you shouldn’t be forced into fitness. It is a celebration of your ability. And an effort to create new strength. That’s our focus.</p>
         <div class="about__columns">
           <div class="about__col">
             <h3>Our Mission</h3>
@@ -413,6 +422,7 @@
                 <dt class="label">Woodbridge, NJ</dt>
                 <dd>
                   <address>94 Green St, Woodbridge, NJ 07095</address>
+                  <p class="contact__note">The more private studio. Trial sessions are held here.</p>
                   <a class="contact__directions" href="https://www.google.com/maps/dir/?api=1&amp;destination=94%20Green%20St%2C%20Woodbridge%2C%20NJ%2007095" target="_blank" rel="noopener">Directions to Woodbridge<svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg><span class="visually-hidden"> (opens in a new tab)</span></a>
                   <a class="btn btn--secondary btn--sm contact__book" href="https://book.squareup.com/appointments/djulcbvblq3mzy/location/4SBNWX3643KXJ/services" target="_blank" rel="noopener">Book online<svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg><span class="visually-hidden"> at Woodbridge (opens in a new tab)</span></a>
                 </dd>
@@ -421,8 +431,9 @@
                 <dt class="label">Metuchen, NJ</dt>
                 <dd>
                   <address>215 Durham Ave, Metuchen, NJ 08840</address>
-                  <a class="contact__directions" href="https://www.google.com/maps/dir/?api=1&amp;destination=215%20Durham%20Ave%2C%20Metuchen%2C%20NJ%2008840" target="_blank" rel="noopener">Directions to Metuchen<svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg><span class="visually-hidden"> (opens in a new tab)</span></a>
+                  <p class="contact__note">More of a sports setting. A rambunctious, turf-based facility: great for athletes, not for people who want more privacy.</p>
                   <p class="contact__note">Trial sessions are held at the Woodbridge studio.</p>
+                  <a class="contact__directions" href="https://www.google.com/maps/dir/?api=1&amp;destination=215%20Durham%20Ave%2C%20Metuchen%2C%20NJ%2008840" target="_blank" rel="noopener">Directions to Metuchen<svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg><span class="visually-hidden"> (opens in a new tab)</span></a>
                 </dd>
               </div>
             </dl>
@@ -511,7 +522,7 @@
                   <dd data-sent="message"></dd>
                 </div>
               </dl>
-              <p class="contact__status-book">Want to pick a time now? <a href="https://book.squareup.com/appointments/djulcbvblq3mzy/location/4SBNWX3643KXJ/services" target="_blank" rel="noopener">Book a free trial session at Woodbridge.<svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg><span class="visually-hidden"> (opens in a new tab)</span></a></p>
+              <p class="contact__status-book">Want to pick a time now? <a href="https://book.squareup.com/appointments/djulcbvblq3mzy/location/4SBNWX3643KXJ/services" target="_blank" rel="noopener">Book a complimentary trial session at Woodbridge.<svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg><span class="visually-hidden"> (opens in a new tab)</span></a></p>
               <button class="btn btn--secondary contact__again" type="button">Send another message</button>
             </div>
           </div>
@@ -526,7 +537,7 @@
         <div class="site-footer__brand">
           <p class="site-footer__title" translate="no"><span class="site-footer__line">Bounce Back</span><span class="site-footer__line">Fitness</span></p>
           <p class="site-footer__text">Corrective &amp; Functional Training — helping you recover from injuries, improve movement, and build lasting strength.</p>
-          <a class="btn btn--primary btn--sm" href="#start">Book a Free Trial</a>
+          <a class="btn btn--primary btn--sm" href="#start">Book a Trial Session</a>
         </div>
 
         <div class="site-footer__col site-footer__col--locations">

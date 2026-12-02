@@ -542,10 +542,17 @@ button { font: inherit; color: inherit; }
   display: inline-flex;
   align-items: center;
   gap: var(--s-3);
+  flex: none;            /* the logo keeps its natural width; the brand shrinks only where the name can wrap */
   min-width: 0;          /* the name may wrap to two lines between 30rem and 40rem */
   min-height: var(--hit);
   color: var(--ink);
   text-decoration: none;
+}
+
+@media (min-width: 30rem) {
+  .site-header__brand {
+    flex: 0 1 auto;
+  }
 }
 
 .site-header__logo {
@@ -567,16 +574,20 @@ button { font: inherit; color: inherit; }
   white-space: nowrap;
 }
 
-/* "Book a " is hidden below 30rem, leaving "Free Trial". */
-.site-header__cta-lead {
-  display: none;
-}
-
+/* "Book a " is visually hidden below 30rem, leaving "Trial Session"; screen readers still hear "Book a Trial Session". */
 @media (min-width: 30rem) {
-  .site-header__cta-lead { display: inline; }
+  .site-header__cta-lead {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    clip-path: none;
+  }
 }
 
-/* Menu button: JS only. Its hit area is 44px square with the icon alone; the word "Menu" widens it from 360px. */
+/* Menu button: JS only. Its hit area is 44px square with the icon alone; the word "Menu" widens it from 384px (24rem). */
 .nav-toggle {
   display: none;
   flex: none;
@@ -607,9 +618,9 @@ button { font: inherit; color: inherit; }
 .nav-toggle.is-open .nav-toggle__icon--menu { display: none; }
 .nav-toggle.is-open .nav-toggle__icon--close { display: block; }
 
-/* "Menu" is the button's name. It is visually hidden (.visually-hidden) below 22.5rem (360px), where the icon
-   alone is shown; from 22.5rem it shows beside the icon, in the same label style as the header button. */
-@media (min-width: 22.5rem) {
+/* "Menu" is the button's name. It is visually hidden (.visually-hidden) below 24rem (384px), where the icon
+   alone is shown; from 24rem it shows beside the icon, in the same label style as the header button. */
+@media (min-width: 24rem) {
   .nav-toggle__label {
     position: static;
     width: auto;
@@ -985,6 +996,12 @@ button { font: inherit; color: inherit; }
   padding-block: .9rem;
 }
 
+/* The one muted line under a price list: what the usual trial is. Its type and spacing come from the small note
+   style further down, shared with .contact__note. */
+.programs__usual {
+  color: var(--fg-muted);
+}
+
 /* Price rows: the package on the left, the price on the right, a hairline under each. The price never wraps. */
 .prices {
   margin-top: var(--s-6);
@@ -1020,13 +1037,17 @@ button { font: inherit; color: inherit; }
   border-bottom: 0;
 }
 
-/* Payment and cancellation: the owner's four lines, under the last program. */
+/* Payment and cancellation: the owner's lines, under the last program. */
 .programs__payment {
   margin-top: var(--s-8);
 }
 
 .programs__payment-title {
   margin-bottom: var(--s-3);
+}
+
+.programs__payment a {
+  padding-block: .9rem;  /* 44px+ hit area; line layout unchanged */
 }
 
 @media (min-width: 64rem) {
@@ -1063,7 +1084,7 @@ button { font: inherit; color: inherit; }
   padding-block: var(--s-16) var(--section-y);
 }
 
-/* How to start: an ink panel on the page grid (1–6 / 7–12). #start is the target of every "Book a Free Trial" link.
+/* How to start: an ink panel on the page grid (1–6 / 7–12). #start is the target of every "Book a Trial Session" link.
    The sticky-header offset comes from html's scroll-padding-top. The extra margin is spacing only: it keeps the
    focus ring, which is drawn 6px outside the panel, clear of the header. */
 .start {
@@ -1151,7 +1172,7 @@ button { font: inherit; color: inherit; }
   }
 }
 
-/* Half-width column: “Complimentary” sets the size. */
+/* Half-width column: “Trial Session” sets the size. */
 @media (min-width: 64rem) {
   .start__title {
     font-size: clamp(1.75rem, 1rem + 1.4vw, 2.5rem);
@@ -1237,6 +1258,11 @@ button { font: inherit; color: inherit; }
 
 .about__col h3 {
   margin-bottom: var(--s-4);
+}
+
+/* The studio's belief, under the title and above the two columns. */
+.about__lead {
+  margin-bottom: var(--s-12);
 }
 
 /* Two equal columns from 48rem, on the 12-column grid. */
@@ -1526,16 +1552,19 @@ button { font: inherit; color: inherit; }
 }
 
 /* Small muted text: the format hint under a field label, the note under Send, the live line under Send
-   (the sending notes and the list of fields to check), and the note under the Metuchen address. */
+   (the sending notes and the list of fields to check), the note under a studio address, and the muted line
+   under a price list. */
 .form__hint,
 .form__note,
 .form__wait,
-.contact__note {
+.contact__note,
+.programs__usual {
   font-size: var(--fs-small);
   color: var(--fg-muted);
 }
 
-.contact__note {
+.contact__note,
+.programs__usual {
   margin-top: var(--s-2);
 }
 

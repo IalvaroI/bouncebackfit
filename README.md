@@ -20,14 +20,15 @@ Then open http://localhost:8000. Open it over HTTP, not as a file: the font does
 
 ## The page
 
-Sections, in order: Hero (`#top`), Plan (`#plan`), Programs (`#programs`), the trial section (headed "Book a Free Trial", with the panel `#start`), Testimonials (`#testimonials`), About (`#about`), Contact (`#contact`), footer.
+Sections, in order: Hero (`#top`), Plan (`#plan`), Programs (`#programs`), the trial section (headed "Book a Trial Session", with the panel `#start`), Testimonials (`#testimonials`), About (`#about`), Contact (`#contact`), footer.
 
 One label, one destination:
 
-- "Book a Free Trial" (header, hero, footer) scrolls to the trial panel, `#start`. On `404.html` it goes to `/#start`.
+- "Book a Trial Session" (header, hero, footer) scrolls to the trial panel, `#start`. On `404.html` it goes to `/#start`. Below 480px the header button reads "Trial Session"; its name is "Book a Trial Session" at every width.
 - "Book online" opens the Square booking page in a new tab. It appears only next to the Woodbridge name, because the booking page is for the Woodbridge studio: in the trial panel and in Contact. The "Message sent" panel links to it too.
 - "Message us" (trial panel) scrolls to the contact form with no box ticked and puts focus on the form. "Ask about Team Training" (Programs) scrolls to the form, ticks Team Training and puts focus on that box. After a message is sent, either link first shows the form again.
 - Trials are held at the Woodbridge studio only. The trial sub-line says so, and "Book online" appears only for Woodbridge.
+- The 30+ Fit trial week ($29) is asked for by message. "Ask about the 30+ Fit trial week" (Programs) and "Message us about the 30+ Fit trial week" (trial panel) both tick 30+ Fit and put focus on that box.
 
 ## Editing
 
@@ -42,7 +43,7 @@ One label, one destination:
 
 ## Header and menu
 
-- Below 64rem the links sit behind the Menu button. The word "Menu" shows from 360px wide; at 320px the button is the icon alone.
+- Below 64rem the links sit behind the Menu button. The word "Menu" shows from 384px wide (24rem); below that the button is the icon alone, so the header row keeps the logo at its full width at 360px and 375px.
 - The menu closes on Escape, on a tap outside it, and when keyboard focus leaves it. Choosing a link moves focus to that section.
 - The header stays on screen only when it is one row tall and the viewport is taller than 30rem. On a phone held sideways, at high zoom, and without JavaScript on a phone, it scrolls away with the page.
 
@@ -64,7 +65,7 @@ How it behaves with JavaScript:
 - **Checks:** all four fields are required. A phone number needs at least ten digits; punctuation, country codes and extensions are fine, and it is sent as typed. Each message sits under its field, focus goes to the first field that needs attention, and a line under Send names the fields to check.
 - **Location and Interested in:** optional checkboxes. The Google Form has no fields for them, so the script writes them into the first lines of the message, for example `Location: Woodbridge, Metuchen` and `Interested in: Personal Training`, then a blank line. Interested in has six boxes, one per program in page order: 30+ Fit, Tribe Training Membership, Personal Training, Ramp-up Sessions, Team Training and Not sure yet. Each box's value is its label.
 - **Sending:** the request goes out with `fetch` in `no-cors` mode. The button reads "Sending…", and "Still sending…" appears after 5 seconds.
-- **Sent:** the form is replaced by a "Message sent" panel that shows what was sent and offers "Send another message". The page cannot read Google's answer, so "sent" means the request left without a network error. The panel's booking sentence ("Book a free trial session at Woodbridge") is hidden only when Interested in is ticked and every ticked box is 30+ Fit, Ramp-up Sessions or Team Training. The location boxes do not affect it.
+- **Sent:** the form is replaced by a "Message sent" panel that shows what was sent and offers "Send another message". The page cannot read Google's answer, so "sent" means the request left without a network error. The panel's booking sentence ("Book a complimentary trial session at Woodbridge") is hidden only when Interested in is ticked and every ticked box is 30+ Fit, Ramp-up Sessions or Team Training. The location boxes do not affect it.
 - **Failed:** after a network error, or 20 seconds without an answer, the form keeps its values and says the message may have arrived. It names the phone number and the email address as ways to check, and offers to send again.
 - **Draft:** what a visitor types is kept in `sessionStorage` for that tab, so a reload does not lose it. It is removed once a message is sent.
 - **Spam trap:** a hidden `company` field. If it is filled in, the success panel shows and nothing is sent.
@@ -73,7 +74,7 @@ Without JavaScript the form posts straight to Google, which shows its own confir
 
 ## Tests
 
-`tests/form.test.js` runs about 90 checks in a real browser. It needs Node and Playwright, which the site itself does not:
+`tests/form.test.js` runs about 100 checks in a real browser. It needs Node and Playwright, which the site itself does not:
 
     npm install --no-save playwright
     npx playwright install chromium
@@ -96,17 +97,18 @@ On the page now, taken from the old site or inferred, and not yet confirmed:
 - "GOATA" (Team Training) is not explained anywhere.
 - The 30+ Fit description came from a chat message and may need the owner's polish.
 - The phone number and hours appear once in the visible contact details, and for each studio in the structured data. Does one phone number and one set of hours serve both studios?
-- The buttons say "Book a Free Trial". The booking page lists a "Suggested Trial Session", 45 minutes, "Complimentary once session is confirmed", and the page repeats that condition beside the offer. Is the owner happy with "free" on the buttons?
 - The three quotes come from YouTube auto-captions. Check each against its video. The speakers are described, not named: "Client for over 10 years", "Bounce Back Fitness client", "Client, after rotator cuff surgery".
 - The numbers: 500+ clients helped, 10+ years experience (the studio's age, or the trainers' experience?), 2 locations.
 - In the structured data only, copied from the old site: payment by cash and credit card.
 - "Evidence-based approach", "Round Strength" and "top tier" are not explained anywhere on the page.
 - The Contact paragraph offers "a free consultation". Is that the 45-minute trial?
+- The 30+ Fit trial week was written by the owner as "a free week of class for $29", and the page shows it as a trial week for $29, to be confirmed. The owner gave no end date for the promotion and no number of classes in the week.
+- The trial week is asked for by message because the booking page does not list it.
 
 Not on the page, and asked for most often in usability walkthroughs:
 
-- How a subscription is cancelled (phone, email, in person), and whether the 24-hour rule also covers subscriptions.
-- Whether a bundle price is paid once for the listed sessions. The page shows it as the price of the bundle.
+- The amount and timing of the no-show or last-minute cancellation charge. The page says only that "a charge may be required in the future".
+- Whether the 24-hour cancellation rule also covers subscriptions.
 - Which programs run at Metuchen.
 - Parking at each studio.
 - Who reads the messages and how soon they are answered. Does the form really need a phone number?
