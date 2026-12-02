@@ -128,6 +128,20 @@
     trap.name = 'company';  // unnamed in markup: a no-JS submit never sends it
     pickers.hidden = false;
 
+    // The four values are kept in sessionStorage, so a reload in this tab does not wipe them. Storage can be
+    // blocked or full: then the form simply starts empty and nothing else changes.
+    var DRAFT = 'bbf-contact-draft';
+    function saveDraft() {
+      try { sessionStorage.setItem(DRAFT, JSON.stringify(fields.map(function (c) { return c.value; }))); } catch (err) { /* not kept */ }
+    }
+    function clearDraft() {
+      try { sessionStorage.removeItem(DRAFT); } catch (err) { /* nothing stored */ }
+    }
+    try {
+      var saved = JSON.parse(sessionStorage.getItem(DRAFT) || 'null');
+      if (Array.isArray(saved)) fields.forEach(function (c, i) { c.value = typeof saved[i] === 'string' ? saved[i] : ''; });
+    } catch (err) { /* unreadable: start empty */ }
+
     // At least ten digits. Spaces, punctuation, a country code and an extension are all allowed.
     function phoneOk(v) {
       return v.replace(/\D/g, '').length >= 10;
@@ -144,9 +158,10 @@
       if (ctrl === phone) msg.textContent = ctrl.value.trim() ? PHONE_SHORT : PHONE_EMPTY;
       ctrl.classList.toggle('is-invalid', bad);
       ctrl.setAttribute('aria-invalid', bad);
-      // The phone hint stays described; its error joins it while the field is invalid.
+      // The phone hint stays described while the field is empty or valid. Once a wrong number is typed, its error
+      // already repeats the hint, so the error alone is described.
       var ids = bad ? [msg.id] : [];
-      if (ctrl === phone) ids.unshift('contact-phone-hint');
+      if (ctrl === phone && !(bad && ctrl.value.trim())) ids.unshift('contact-phone-hint');
       ctrl.setAttribute('aria-describedby', ids.join(' ') || msg.id);
       msg.hidden = !bad;
     }
@@ -197,15 +212,18 @@
       // The booking page is for Woodbridge trial sessions, so no sentence when Metuchen or only Team Training is ticked.
       sentBook.hidden = s.locations.join() === 'Metuchen' || s.interests.join() === 'Team Training';
       clearMessage();
+      clearDraft();  // the sent text must not come back after a reload
       form.hidden = true;
       done.hidden = false;
       done.focus({ preventScroll: true });
       done.scrollIntoView({ block: 'start' });  // the panel is taller than most phones: start at its heading
     }
 
-    // Send another message: name, phone and e-mail stay; the message and every box are cleared.
+    // Send another message: name, phone and e-mail stay; the message and every box are cleared. The stored draft is
+    // rewritten to match, so a reload keeps the three contact fields that are still on screen.
     again.addEventListener('click', function () {
       clearMessage();
+      saveDraft();
       setBusy(false);
       done.hidden = true;
       form.hidden = false;
@@ -214,6 +232,7 @@
 
     form.addEventListener('input', function (e) {
       if (e.target.getAttribute('aria-invalid') === 'true') mark(e.target, !valid(e.target));
+      saveDraft();
     });
 
     form.addEventListener('submit', function (e) {
@@ -222,13 +241,18 @@
       if (trap.value) return showDone(summary());  // honeypot: success shown, nothing sent
 
       alertBox.hidden = true;
-      var first = null;
-      fields.forEach(function (ctrl) {
-        var bad = !valid(ctrl);
-        mark(ctrl, bad);
-        if (bad && !first) first = ctrl;
+      wait.textContent = '';
+      var bad = fields.filter(function (ctrl) {
+        var no = !valid(ctrl);
+        mark(ctrl, no);
+        return no;
       });
-      if (first) return first.focus();
+      if (bad.length) {
+        // The status line under Send names every invalid field, so a screen reader hears all of them, not only the first.
+        wait.textContent = 'Check ' + bad.length + (bad.length === 1 ? ' field: ' : ' fields: ') +
+          bad.map(function (ctrl) { return ctrl.labels[0].textContent.replace('(required)', '').trim(); }).join(', ') + '.';
+        return bad[0].focus();
+      }
 
       var s = summary();
       var body = new URLSearchParams();
@@ -244,18 +268,26 @@
       setBusy(true);
       fetch(form.action, { method: 'POST', mode: 'no-cors', body: body, signal: controller.signal }).then(
         function () { settle(); showDone(s); },
-        function () { settle(); setBusy(false); alertBox.hidden = false; }
+        function () {
+          settle(); setBusy(false); alertBox.hidden = false;
+          button.scrollIntoView({ block: 'nearest' });  // short screens: the Send button, and the alert above it, on screen
+        }
       );
     });
 
-    // A prefill link ticks its box and puts the cursor in Name, so the next key goes to the form.
+    // A prefill link ticks its box and puts focus on that box, so the tick is announced. The group's legend is
+    // scrolled into view (the box itself is 1px, drawn by its label). Runs after the link's own jump to #contact.
     document.querySelectorAll('[data-prefill-location], [data-prefill-interest]').forEach(function (link) {
       link.addEventListener('click', function () {
         if (form.hidden) again.click();  // after a send the form is hidden: show it, so the box below is seen
         var name = link.hasAttribute('data-prefill-location') ? 'location' : 'interest';
         var input = form.querySelector('input[name="' + name + '"][value="' + link.getAttribute('data-prefill-' + name) + '"]');
-        if (input) input.checked = true;
-        setTimeout(function () { fields[0].focus(); }, 0);  // after the link's own jump to #contact, which would blur it
+        if (!input) return;
+        input.checked = true;
+        setTimeout(function () {
+          input.focus({ preventScroll: true });
+          input.closest('fieldset').scrollIntoView({ block: 'start' });
+        }, 0);
       });
     });
   }

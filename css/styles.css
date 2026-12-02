@@ -48,6 +48,12 @@
   --dur: 160ms;  --ease: cubic-bezier(.2, .7, .2, 1);
 }
 
+/* Below 64rem a short screen (a phone held sideways) also limits the headline. Custom properties are not checked
+   when they are set, so the fallback is this test: without svh the :root value above stays. 64rem+ sets its own. */
+@supports (height: 1svh) {
+  :root { --fs-h1: clamp(2.75rem, min(15vw, 16svh), 6rem); }
+}
+
 @media (min-width: 48rem) {
   :root { --fs-h3: 1.25rem; }
 }
@@ -265,9 +271,10 @@ button { font: inherit; color: inherit; }
 }
 
 /* Buttons. Hover styles only where hover exists; --focus-c is ink on light, green on dark. */
-/* Button and header-name text share one label style. */
+/* Button, header-name and Menu-label text share one label style. */
 .btn,
-.site-header__name {
+.site-header__name,
+.nav-toggle__label {
   font-size: var(--fs-small);
   font-weight: 800;
   font-stretch: 112%;
@@ -570,16 +577,18 @@ button { font: inherit; color: inherit; }
   .site-header__cta-lead { display: inline; }
 }
 
-/* Menu button: JS only. */
+/* Menu button: JS only. Its hit area is 44px square with the icon alone; the word "Menu" widens it from 360px. */
 .nav-toggle {
   display: none;
   flex: none;
   align-items: center;
   justify-content: center;
-  width: var(--hit);
+  gap: var(--s-2);
+  min-width: var(--hit);
   height: var(--hit);
-  margin-inline-end: -.625rem;  /* icon's right edge sits on the gutter */
-  padding: 0;
+  margin-inline-end: -.625rem;  /* the icon, or the word, ends on the gutter */
+  padding: 0 .625rem;           /* 10px each side: 24px icon + 2 x 10px = 44px */
+  white-space: nowrap;
   border: 0;
   border-radius: var(--radius);
   background: transparent;
@@ -598,6 +607,20 @@ button { font: inherit; color: inherit; }
 .nav-toggle__icon--close { display: none; }
 .nav-toggle.is-open .nav-toggle__icon--menu { display: none; }
 .nav-toggle.is-open .nav-toggle__icon--close { display: block; }
+
+/* "Menu" is the button's name. It is visually hidden (.visually-hidden) below 22.5rem (360px), where the icon
+   alone is shown; from 22.5rem it shows beside the icon, in the same label style as the header button. */
+@media (min-width: 22.5rem) {
+  .nav-toggle__label {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    clip-path: none;
+  }
+}
 
 .site-nav {
   order: 1;              /* after the CTA when it wraps to its own row (no-JS mobile) */
@@ -865,6 +888,14 @@ button { font: inherit; color: inherit; }
     grid-column: 8 / 13;
     grid-row: 3;
     margin-top: 0;
+  }
+}
+
+/* At most 30rem tall (a phone held sideways): the video is never taller than the screen, less the gap. */
+@media (max-height: 30rem) {
+  .hero__figure {
+    max-width: calc((100vh - var(--s-8)) * 16 / 9);
+    max-width: calc((100svh - var(--s-8)) * 16 / 9);
   }
 }
 
@@ -1298,11 +1329,13 @@ button { font: inherit; color: inherit; }
   scroll-margin-top: 2.5rem;
 }
 
+/* A link that ticks a box scrolls its group here, so the legend is in view below the header. */
 .form__set {
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
+  scroll-margin-top: var(--s-4);
 }
 
 .form__set + .form__set {
@@ -1553,5 +1586,50 @@ button { font: inherit; color: inherit; }
   *, *::before, *::after {
     transition-duration: 0ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Print ---------- */
+
+/* Print: paper, so every text is dark on white. Dark surfaces lose their fill and keep their hairlines. */
+@media print {
+  @page { margin: 1.5cm; }
+
+  .hero,
+  .section--dark,
+  .site-footer,
+  .start {
+    background: none;
+    color: var(--ink);
+    --fg: var(--ink);
+    --fg-muted: var(--text-muted);
+    --rule-c: var(--rule);
+    --focus-c: var(--ink);
+  }
+
+  .hero {
+    min-height: 0;
+    padding-block: var(--s-8);
+  }
+
+  .hero__line--accent { color: var(--ink); }
+
+  .site-header,
+  .js .site-header { position: static; }
+
+  /* Not printed: photo and scrim, skip link, menu and its button, header booking button, videos and their
+     captions, the form and its note, the sent panel's button, and "Back to top" in the footer. */
+  .hero__media,
+  .hero__scrim,
+  .hero__figure,
+  .skip-link,
+  .js .nav-toggle,
+  .js .site-nav,
+  .site-header__cta,
+  .yt-lite,
+  .form,
+  .contact__again,
+  .site-footer li:has(> a[href="#top"]) {
+    display: none;
   }
 }

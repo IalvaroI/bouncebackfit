@@ -124,12 +124,12 @@
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
         <svg class="icon nav-toggle__icon nav-toggle__icon--menu" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         <svg class="icon nav-toggle__icon nav-toggle__icon--close" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
-        <span class="visually-hidden">Menu</span>
+        <span class="nav-toggle__label visually-hidden">Menu</span>
       </button>
     </div>
   </header>
 
-  <main id="main">
+  <main id="main" tabindex="-1">
     <section class="hero" id="top" aria-labelledby="hero-title">
       <picture class="hero__media">
         <source type="image/webp" srcset="assets/img/hero-1920.webp">
@@ -347,7 +347,7 @@
                 <dt class="label">Woodbridge, NJ</dt>
                 <dd>
                   <address>94 Green St, Woodbridge, NJ 07095</address>
-                  <a class="contact__directions" href="https://www.google.com/maps/dir/?api=1&amp;destination=94%20Green%20St%2C%20Woodbridge%2C%20NJ%2007095" target="_blank" rel="noopener">Directions<svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg><span class="visually-hidden"> to Woodbridge (opens in a new tab)</span></a>
+                  <a class="contact__directions" href="https://www.google.com/maps/dir/?api=1&amp;destination=94%20Green%20St%2C%20Woodbridge%2C%20NJ%2007095" target="_blank" rel="noopener">Directions to Woodbridge<svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg><span class="visually-hidden"> (opens in a new tab)</span></a>
                   <a class="btn btn--secondary btn--sm contact__book" href="https://book.squareup.com/appointments/djulcbvblq3mzy/location/4SBNWX3643KXJ/services" target="_blank" rel="noopener">Book online<svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg><span class="visually-hidden"> at Woodbridge (opens in a new tab)</span></a>
                 </dd>
               </div>
@@ -355,7 +355,7 @@
                 <dt class="label">Metuchen, NJ</dt>
                 <dd>
                   <address>215 Durham Ave, Metuchen, NJ 08840</address>
-                  <a class="contact__directions" href="https://www.google.com/maps/dir/?api=1&amp;destination=215%20Durham%20Ave%2C%20Metuchen%2C%20NJ%2008840" target="_blank" rel="noopener">Directions<svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg><span class="visually-hidden"> to Metuchen (opens in a new tab)</span></a>
+                  <a class="contact__directions" href="https://www.google.com/maps/dir/?api=1&amp;destination=215%20Durham%20Ave%2C%20Metuchen%2C%20NJ%2008840" target="_blank" rel="noopener">Directions to Metuchen<svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg><span class="visually-hidden"> (opens in a new tab)</span></a>
                 </dd>
               </div>
             </dl>
@@ -391,13 +391,13 @@
               <div class="field">
                 <label class="label" for="contact-phone">Phone number <span aria-hidden="true">(required)</span></label>
                 <p class="form__hint" id="contact-phone-hint">Include the area code, like <span>(732) 555-0100</span>.</p>
-                <input id="contact-phone" name="entry.1692199221" type="tel" autocomplete="tel" inputmode="tel" enterkeyhint="next" required aria-describedby="contact-phone-hint">
+                <input id="contact-phone" name="entry.1692199221" type="tel" autocomplete="tel" inputmode="tel" enterkeyhint="next" required aria-describedby="contact-phone-hint" spellcheck="false" pattern="(\D*\d){10,}.*" title="Include the area code, like (732) 555-0100.">
                 <p class="form__error" id="contact-phone-error" hidden>Enter a phone number.</p>
               </div>
 
               <div class="field">
                 <label class="label" for="contact-email">Email <span aria-hidden="true">(required)</span></label>
-                <input id="contact-email" name="entry.1822418800" type="email" autocomplete="email" enterkeyhint="next" required>
+                <input id="contact-email" name="entry.1822418800" type="email" autocomplete="email" enterkeyhint="next" required spellcheck="false">
                 <p class="form__error" id="contact-email-error" hidden>Enter an email address, like name@example.com.</p>
               </div>
 
