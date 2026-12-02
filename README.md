@@ -96,7 +96,7 @@ On the page now, taken from the old site or inferred, and not yet confirmed:
 - "GOATA" (Team Training) is not explained anywhere.
 - The 30+ Fit description came from a chat message and may need the owner's polish.
 - The phone number and hours appear once in the visible contact details, and for each studio in the structured data. Does one phone number and one set of hours serve both studios?
-- The trial is called "free". The booking page calls it "complimentary" once a session is confirmed.
+- The buttons say "Book a Free Trial". The booking page lists a "Suggested Trial Session", 45 minutes, "Complimentary once session is confirmed", and the page repeats that condition beside the offer. Is the owner happy with "free" on the buttons?
 - The three quotes come from YouTube auto-captions. Check each against its video. The speakers are described, not named: "Client for over 10 years", "Bounce Back Fitness client", "Client, after rotator cuff surgery".
 - The numbers: 500+ clients helped, 10+ years experience (the studio's age, or the trainers' experience?), 2 locations.
 - In the structured data only, copied from the old site: payment by cash and credit card.

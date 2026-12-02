@@ -645,7 +645,7 @@ const checks = [
         text: document.querySelector('.start__text').textContent.replace(/\s+/g, ' ').trim(),
       }));
       assert(r.title === 'Book a Free Trial', `heading: ${r.title}`);
-      assert(r.text === 'A complimentary 45-minute trial session for Personal Training and Tribe Training Membership. We meet at the Woodbridge studio first, because it is more private. Trial sessions are not held in Metuchen.',
+      assert(r.text === 'A 45-minute trial session for Personal Training and Tribe Training Membership, complimentary once your session is confirmed. We meet at the Woodbridge studio first, because it is more private. Trial sessions are not held in Metuchen.',
         `sub-line: ${r.text}`);
     });
   }],
