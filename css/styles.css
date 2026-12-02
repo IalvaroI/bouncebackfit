@@ -29,7 +29,7 @@
 
   /* type */
   --font: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --fs-h1: clamp(1.875rem, 9.5vw, 6rem);
+  --fs-h1: clamp(2.75rem, 15vw, 6rem);
   --fs-h2: clamp(1.625rem, 1.05rem + 2.6vw, 2.75rem);
   --fs-h3: 1.125rem;            /* 1.25rem from 48rem up */
   --fs-stat: clamp(2.5rem, 1.5rem + 4vw, 4.5rem);
@@ -43,11 +43,16 @@
   --container: 76rem;  --gutter: clamp(1.25rem, 5vw, 2.5rem);  --gap: clamp(1.25rem, 3vw, 2.5rem);
   --section-y: clamp(4rem, 2.5rem + 6vw, 7.5rem);
   --header-h: 4.5rem;  --radius: 6px;
+  --hit: 2.75rem;      /* minimum hit area for small controls */
   --dur: 160ms;  --ease: cubic-bezier(.2, .7, .2, 1);
 }
 
 @media (min-width: 48rem) {
   :root { --fs-h3: 1.25rem; }
+}
+
+@media (min-width: 64rem) {
+  :root { --fs-h1: clamp(4.5rem, 8.2vw, 6rem); }
 }
 
 /* ---------- Base ---------- */
@@ -79,7 +84,7 @@ iframe { display: block; border: 0; max-width: 100%; }
 p { margin: 0; max-width: var(--measure); }
 p + p { margin-top: var(--s-4); }
 ul, ol { margin: 0; padding: 0; list-style: none; }
-dl, dd, figure { margin: 0; }
+dl, dd, dt, figure, blockquote { margin: 0; }
 address { font-style: normal; }
 
 h1, h2, h3 {
@@ -157,10 +162,11 @@ button { font: inherit; color: inherit; }
   --surface: var(--paper-2);
 }
 
-/* Dark surfaces: hero, dark sections, footer. Components adapt via the aliases. */
+/* Dark surfaces: hero, dark sections, footer, the How to start panel. Components adapt via the aliases. */
 .hero,
 .section--dark,
-.site-footer {
+.site-footer,
+.start {
   background: var(--ink);
   color: var(--paper);
   --fg: var(--paper);
@@ -203,6 +209,18 @@ button { font: inherit; color: inherit; }
 
 @media (min-width: 48rem) {
   .lead { font-size: 1.25rem; }
+}
+
+/* Program and step numerals: muted, aria-hidden; the list carries the order. */
+.numeral {
+  display: block;
+  margin-bottom: var(--s-4);
+  font-size: 2.25rem;
+  font-weight: 900;
+  font-stretch: 125%;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-muted);
 }
 
 .visually-hidden {
@@ -261,7 +279,7 @@ button { font: inherit; color: inherit; }
 }
 
 .btn--sm {
-  min-height: 2.75rem;
+  min-height: var(--hit);
   padding: 0 var(--s-4);
 }
 
@@ -412,7 +430,7 @@ button { font: inherit; color: inherit; }
   align-items: center;
   gap: var(--s-3);
   min-width: 0;          /* the name may wrap to two lines between 30rem and 40rem */
-  min-height: 2.75rem;
+  min-height: var(--hit);
   color: var(--ink);
   text-decoration: none;
 }
@@ -442,14 +460,23 @@ button { font: inherit; color: inherit; }
   white-space: nowrap;
 }
 
+/* "Book a " is hidden below 30rem, leaving "Free Trial". */
+.site-header__cta-lead {
+  display: none;
+}
+
+@media (min-width: 30rem) {
+  .site-header__cta-lead { display: inline; }
+}
+
 /* Menu button: shown only when JS runs; the nav is shown inline without JS. */
 .nav-toggle {
   display: none;
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: var(--hit);
+  height: var(--hit);
   margin-inline-end: -.625rem;  /* icon's right edge sits on the gutter */
   padding: 0;
   border: 0;
@@ -546,8 +573,8 @@ button { font: inherit; color: inherit; }
 
   .site-nav__link {
     display: inline-block;
-    min-height: 2.75rem;   /* 44px hit area */
-    line-height: 2.75rem;  /* text stays on the same centre line */
+    min-height: var(--hit);   /* 44px hit area */
+    line-height: var(--hit);  /* text stays on the same centre line */
     padding-inline: var(--s-2);  /* widens the hit area; the negative margin keeps the spacing */
     margin-inline: calc(var(--s-2) * -1);
   }
@@ -630,12 +657,16 @@ button { font: inherit; color: inherit; }
   margin-top: var(--s-12);
 }
 
-/* SPEC type tokens; below ~64rem "Bounce Back" wraps instead of overflowing. */
+/* Three block lines below 64rem (Bounce / Back / Fitness); from 64rem "Bounce Back" shares a line. */
 .hero__title {
   margin-bottom: var(--s-6);
 }
 
 .hero__line {
+  display: block;
+}
+
+.hero__word {
   display: block;
 }
 
@@ -668,14 +699,26 @@ button { font: inherit; color: inherit; }
   }
 }
 
+.hero__trial {
+  max-width: 40ch;
+  margin-top: var(--s-4);
+  font-size: var(--fs-small);
+  color: var(--fg-muted);
+}
+
 .hero__caption {
   margin-top: var(--s-3);
   color: var(--fg-muted);
   text-wrap: balance;  /* no single-word last line when the caption wraps at 320px */
 }
 
-/* From 64rem the headline spans the container; lead and actions (columns 1–7) and the video (columns 8–12) share the row below, bottom-aligned (SPEC section 6). */
+/* From 64rem the headline spans the container. The left column (1–7) is as tall as the row:
+   lead at its top, actions and trial line at its bottom. The video (8–12) shares the bottom edge. */
 @media (min-width: 64rem) {
+  .hero__word {
+    display: inline;
+  }
+
   .hero__grid {
     align-items: end;
   }
@@ -688,12 +731,68 @@ button { font: inherit; color: inherit; }
   .hero__text {
     grid-column: 1 / 8;
     grid-row: 3;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-self: stretch;
+  }
+
+  .hero__lead {
+    margin-bottom: 0;
   }
 
   .hero__figure {
     grid-column: 8 / 13;
     grid-row: 3;
     margin-top: 0;
+  }
+}
+
+/* ---------- Plan ---------- */
+
+.plan__title,
+.plan__claim,
+.plan__steps {
+  grid-column: 1 / -1;
+}
+
+.plan__claim {
+  margin-top: var(--s-12);
+  font-weight: 700;
+}
+
+.plan__steps {
+  margin-top: var(--s-6);
+  border-top: 1px solid var(--rule-c);
+}
+
+.plan__step {
+  padding-block: var(--s-6);
+  border-bottom: 1px solid var(--rule-c);
+}
+
+/* Three equal columns from 48rem, divided by vertical rules; rows below. */
+@media (min-width: 48rem) {
+  .plan__steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--gap);
+  }
+
+  .plan__step {
+    padding-block: var(--s-8) 0;
+    border-bottom: 0;
+  }
+
+  .plan__step + .plan__step {
+    padding-inline-start: var(--s-6);
+    border-inline-start: 1px solid var(--rule-c);
+  }
+}
+
+@media (min-width: 64rem) {
+  .plan__lead {
+    grid-column: 1 / 8;
   }
 }
 
@@ -723,19 +822,12 @@ button { font: inherit; color: inherit; }
   border-top: 1px solid var(--rule-c);
 }
 
-.programs__num {
-  display: block;
-  margin-bottom: var(--s-4);
-  font-size: 2.25rem;
-  font-weight: 900;
-  font-stretch: 125%;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  color: var(--fg-muted);
-}
-
 .programs__item h3 {
   margin-bottom: var(--s-3);
+}
+
+.programs__format {
+  color: var(--fg-muted);
 }
 
 @media (min-width: 64rem) {
@@ -746,6 +838,108 @@ button { font: inherit; color: inherit; }
   .programs__list {
     grid-column: 7 / 13;
     margin-top: 0;
+  }
+}
+
+/* How to start: an ink panel. Its two columns use the page grid (1–6 / 7–12); the padding sits on
+   the columns so the right column's text starts on the same line as the Programs list. */
+.start {
+  margin-top: var(--s-16);
+  padding-block: var(--s-8);
+  border-radius: var(--radius);
+}
+
+.start > * {
+  padding-inline: var(--s-8);
+}
+
+.start__title {
+  margin-bottom: var(--s-4);
+  font-size: var(--fs-h2);
+  font-weight: 800;
+  font-stretch: 125%;
+  line-height: 1.05;
+  letter-spacing: -.01em;
+}
+
+.start__text {
+  color: var(--fg-muted);
+}
+
+.start__options {
+  border-top: 1px solid var(--rule-c);
+}
+
+.start__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+  padding-block: var(--s-4);
+  border-bottom: 1px solid var(--rule-c);
+}
+
+@media (min-width: 48rem) {
+  .start {
+    padding-block: var(--s-12);
+  }
+
+  .start > * {
+    padding-inline: var(--s-12);
+  }
+}
+
+@media (min-width: 64rem) {
+  .start__intro {
+    grid-column: 1 / 7;
+  }
+
+  .start__options {
+    grid-column: 7 / 13;
+    padding-inline-start: 0;
+  }
+}
+
+/* ---------- Testimonials ---------- */
+
+.testimonials__lead {
+  margin-bottom: var(--s-12);
+}
+
+.testimonials__list {
+  display: grid;
+  row-gap: var(--s-12);
+}
+
+.story__theme {
+  margin-top: var(--s-6);
+}
+
+.story__quote {
+  margin-top: var(--s-3);
+}
+
+.story__quote blockquote {
+  margin: 0;
+}
+
+.story__quote p {
+  font-size: var(--fs-body);
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.story__quote figcaption {
+  margin-top: var(--s-3);
+  color: var(--fg-muted);
+}
+
+/* Three equal columns from 48rem, one column below. */
+@media (min-width: 48rem) {
+  .testimonials__list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--gap);
   }
 }
 
@@ -820,24 +1014,6 @@ button { font: inherit; color: inherit; }
   }
 }
 
-/* ---------- Testimonials ---------- */
-
-.testimonials__lead {
-  margin-bottom: var(--s-12);
-}
-
-.testimonials__list {
-  display: grid;
-  row-gap: var(--s-8);
-}
-
-@media (min-width: 48rem) {
-  .testimonials__list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: var(--gap);
-  }
-}
-
 /* ---------- Contact ---------- */
 
 .contact__intro .lead {
@@ -859,6 +1035,12 @@ button { font: inherit; color: inherit; }
 
 .contact__row dd {
   min-width: 0;
+}
+
+.contact__note {
+  margin-top: var(--s-2);
+  font-size: var(--fs-small);
+  color: var(--fg-muted);
 }
 
 /* Inline links: padding widens the hit area to 44px+ without changing the line layout. */
