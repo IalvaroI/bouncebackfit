@@ -23,9 +23,9 @@
   --text-muted: #4B5563;      /* secondary text on light */
   --on-dark-muted: #B8BDB8;   /* secondary text on dark  */
   --rule: rgb(10 10 10 / .14);  --rule-dark: rgb(255 255 255 / .16);
-  /* surface-dependent aliases: light defaults, overridden on dark surfaces */
+  --field-border: rgb(10 10 10 / .55);  --error: #B42318;  /* error: form messages only */
+  /* aliases: light defaults, overridden on dark surfaces */
   --fg: var(--ink);  --fg-muted: var(--text-muted);  --rule-c: var(--rule);  --focus-c: var(--ink);
-  --surface: var(--paper);  /* colour of the page behind the content; used for inverted buttons */
 
   /* type */
   --font: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -80,7 +80,6 @@ body {
 }
 
 img { display: block; max-width: 100%; height: auto; }
-iframe { display: block; border: 0; max-width: 100%; }
 p { margin: 0; max-width: var(--measure); }
 p + p { margin-top: var(--s-4); }
 ul, ol { margin: 0; padding: 0; list-style: none; }
@@ -159,10 +158,9 @@ button { font: inherit; color: inherit; }
 
 .section--alt {
   background: var(--paper-2);
-  --surface: var(--paper-2);
 }
 
-/* Dark surfaces: hero, dark sections, footer, the How to start panel. Components adapt via the aliases. */
+/* Dark surfaces: hero, dark sections, footer, How to start. */
 .hero,
 .section--dark,
 .site-footer,
@@ -173,18 +171,22 @@ button { font: inherit; color: inherit; }
   --fg-muted: var(--on-dark-muted);
   --rule-c: var(--rule-dark);
   --focus-c: var(--green);
-  --surface: var(--ink);
 }
 
 /* ---------- Shared components ---------- */
 
-.section__title {
+/* Section and footer titles share one heading style (the 404 page's h1 uses .section__title too). */
+.section__title,
+.site-footer__title {
   font-size: var(--fs-h2);
   font-weight: 800;
   font-stretch: 125%;
   line-height: 1.05;
   letter-spacing: -.01em;
   text-transform: uppercase;
+}
+
+.section__title {
   margin: 0 0 var(--s-8);
 }
 
@@ -211,7 +213,7 @@ button { font: inherit; color: inherit; }
   .lead { font-size: 1.25rem; }
 }
 
-/* Program and step numerals: muted, aria-hidden; the list carries the order. */
+/* Numerals: muted, aria-hidden; the list carries the order. */
 .numeral {
   display: block;
   margin-bottom: var(--s-4);
@@ -254,6 +256,17 @@ button { font: inherit; color: inherit; }
 }
 
 /* Buttons. Hover styles only where hover exists; --focus-c is ink on light, green on dark. */
+/* Button and header-name text share one label style. */
+.btn,
+.site-header__name {
+  font-size: var(--fs-small);
+  font-weight: 800;
+  font-stretch: 112%;
+  line-height: 1.2;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -264,12 +277,6 @@ button { font: inherit; color: inherit; }
   border: 2px solid transparent;
   border-radius: var(--radius);
   font-family: var(--font);
-  font-size: var(--fs-small);
-  font-weight: 800;
-  font-stretch: 112%;
-  line-height: 1.2;
-  letter-spacing: .02em;
-  text-transform: uppercase;
   text-decoration: none;
   cursor: pointer;
   transition:
@@ -300,9 +307,17 @@ button { font: inherit; color: inherit; }
     background: var(--green-hover);
   }
 
+  /* Inverted hover: text takes the surface colour. */
   .btn--secondary:hover {
     background: var(--fg);
-    color: var(--surface);
+    color: var(--paper);
+  }
+
+  .hero .btn--secondary:hover,
+  .section--dark .btn--secondary:hover,
+  .site-footer .btn--secondary:hover,
+  .start .btn--secondary:hover {
+    color: var(--ink);
   }
 }
 
@@ -393,7 +408,9 @@ button { font: inherit; color: inherit; }
 .yt-lite:active .yt-lite__play { background: var(--green-active); }
 
 .yt-lite__frame {
+  display: block;
   width: 100%;
+  max-width: 100%;
   aspect-ratio: 16 / 9;
   height: auto;
   border: 1px solid var(--rule-c);
@@ -442,12 +459,6 @@ button { font: inherit; color: inherit; }
 
 .site-header__name {
   display: none;
-  font-size: var(--fs-small);
-  font-weight: 800;
-  font-stretch: 112%;
-  line-height: 1.2;
-  letter-spacing: .02em;
-  text-transform: uppercase;
 }
 
 @media (min-width: 30rem) {
@@ -469,7 +480,7 @@ button { font: inherit; color: inherit; }
   .site-header__cta-lead { display: inline; }
 }
 
-/* Menu button: shown only when JS runs; the nav is shown inline without JS. */
+/* Menu button: JS only. */
 .nav-toggle {
   display: none;
   flex: none;
@@ -495,8 +506,8 @@ button { font: inherit; color: inherit; }
 }
 
 .nav-toggle__icon--close { display: none; }
-.nav-toggle[aria-expanded="true"] .nav-toggle__icon--menu { display: none; }
-.nav-toggle[aria-expanded="true"] .nav-toggle__icon--close { display: block; }
+.nav-toggle.is-open .nav-toggle__icon--menu { display: none; }
+.nav-toggle.is-open .nav-toggle__icon--close { display: block; }
 
 .site-nav {
   order: 1;              /* after the CTA when it wraps to its own row (no-JS mobile) */
@@ -564,7 +575,7 @@ button { font: inherit; color: inherit; }
   .site-nav__list {
     display: flex;
     align-items: center;
-    column-gap: var(--s-8);
+    column-gap: var(--s-4);
   }
 
   .site-nav__list li + li {
@@ -581,6 +592,25 @@ button { font: inherit; color: inherit; }
 
   .site-header__cta {
     order: 2;
+    margin-inline-start: var(--s-4);
+  }
+
+  /* 64–80rem: tighter gaps. */
+  .site-header__brand {
+    gap: var(--s-2);
+  }
+}
+
+@media (min-width: 80rem) {
+  .site-nav__list {
+    column-gap: var(--s-8);
+  }
+
+  .site-header__brand {
+    gap: var(--s-3);
+  }
+
+  .site-header__cta {
     margin-inline-start: var(--s-8);
   }
 }
@@ -600,7 +630,7 @@ button { font: inherit; color: inherit; }
   scroll-margin-top: var(--header-h);
 }
 
-/* Clip the photo here, not the section, so wrapped text is never cut off. */
+/* Clip the photo here, not the section. */
 .hero__media {
   position: absolute;
   inset: 0;
@@ -657,7 +687,7 @@ button { font: inherit; color: inherit; }
   margin-top: var(--s-12);
 }
 
-/* Three block lines below 64rem (Bounce / Back / Fitness); from 64rem "Bounce Back" shares a line. */
+/* Bounce / Back / Fitness below 64rem; Bounce Back / Fitness from 64rem. */
 .hero__title {
   margin-bottom: var(--s-6);
 }
@@ -712,8 +742,7 @@ button { font: inherit; color: inherit; }
   text-wrap: balance;  /* no single-word last line when the caption wraps at 320px */
 }
 
-/* From 64rem the headline spans the container. The left column (1–7) is as tall as the row:
-   lead at its top, actions and trial line at its bottom. The video (8–12) shares the bottom edge. */
+/* From 64rem: left column 1–7 as tall as the row; video 8–12. */
 @media (min-width: 64rem) {
   .hero__word {
     display: inline;
@@ -780,7 +809,7 @@ button { font: inherit; color: inherit; }
   }
 
   .plan__step {
-    padding-block: var(--s-8) 0;
+    padding-block: var(--s-8) var(--s-6);
     border-bottom: 0;
   }
 
@@ -841,8 +870,7 @@ button { font: inherit; color: inherit; }
   }
 }
 
-/* How to start: an ink panel. Its two columns use the page grid (1–6 / 7–12); the padding sits on
-   the columns so the right column's text starts on the same line as the Programs list. */
+/* How to start: an ink panel on the page grid (1–6 / 7–12). */
 .start {
   margin-top: var(--s-16);
   padding-block: var(--s-8);
@@ -853,9 +881,14 @@ button { font: inherit; color: inherit; }
   padding-inline: var(--s-8);
 }
 
+/* Below 48rem the title scales to fit the panel. */
+.start__duration {
+  white-space: nowrap;  /* no break inside 45-minute */
+}
+
 .start__title {
   margin-bottom: var(--s-4);
-  font-size: var(--fs-h2);
+  font-size: clamp(1.125rem, .3rem + 4vw, 1.75rem);
   font-weight: 800;
   font-stretch: 125%;
   line-height: 1.05;
@@ -866,8 +899,18 @@ button { font: inherit; color: inherit; }
   color: var(--fg-muted);
 }
 
+/* The first row carries the top rule, same width as the row rules. */
 .start__options {
+  margin-top: var(--s-6);
+}
+
+.start__row:first-child {
   border-top: 1px solid var(--rule-c);
+}
+
+/* Two-line labels below 64rem keep a little air. */
+.start__row .btn {
+  padding-block: var(--s-1);
 }
 
 .start__row {
@@ -881,6 +924,15 @@ button { font: inherit; color: inherit; }
 }
 
 @media (min-width: 48rem) {
+  /* Label and button stay side by side. */
+  .start__row {
+    flex-wrap: nowrap;
+  }
+
+  .start__row dt {
+    flex: none;
+  }
+
   .start {
     padding-block: var(--s-12);
   }
@@ -888,16 +940,37 @@ button { font: inherit; color: inherit; }
   .start > * {
     padding-inline: var(--s-12);
   }
+
+  .start__title {
+    font-size: var(--fs-h2);
+  }
 }
 
+/* Half-width column: “Complimentary” sets the size. */
 @media (min-width: 64rem) {
+  .start__title {
+    font-size: clamp(1.75rem, 1rem + 1.4vw, 2.5rem);
+  }
+
   .start__intro {
     grid-column: 1 / 7;
   }
 
   .start__options {
     grid-column: 7 / 13;
-    padding-inline-start: 0;
+    margin-top: 0;
+    padding-inline: 0 var(--s-8);
+  }
+
+  /* One layout from 64rem: labels stay on one line. */
+  .start__row .btn {
+    padding-block: 0;
+    padding-inline: var(--s-3);
+    white-space: nowrap;
+  }
+
+  .start__row {
+    column-gap: var(--s-2);
   }
 }
 
@@ -920,10 +993,6 @@ button { font: inherit; color: inherit; }
   margin-top: var(--s-3);
 }
 
-.story__quote blockquote {
-  margin: 0;
-}
-
 .story__quote p {
   font-size: var(--fs-body);
   font-weight: 500;
@@ -935,11 +1004,24 @@ button { font: inherit; color: inherit; }
   color: var(--fg-muted);
 }
 
-/* Three equal columns from 48rem, one column below. */
+/* From 48rem: subgrid keeps themes, quotes and captions in line. */
 @media (min-width: 48rem) {
   .testimonials__list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     column-gap: var(--gap);
+    row-gap: 0;
+  }
+
+  .story {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+  }
+
+  .story__quote {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
   }
 }
 
@@ -954,7 +1036,7 @@ button { font: inherit; color: inherit; }
   margin-bottom: var(--s-4);
 }
 
-/* Two equal columns from 48rem: their edges sit on the 12-column grid (1–6 / 7–12). */
+/* Two equal columns from 48rem, on the 12-column grid. */
 @media (min-width: 48rem) {
   .about__columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -995,7 +1077,7 @@ button { font: inherit; color: inherit; }
 
   .stats__item {
     display: block;
-    padding-block: var(--s-8) 0;
+    padding-block: var(--s-8) var(--s-6);
     border-bottom: 0;
   }
 
@@ -1043,13 +1125,13 @@ button { font: inherit; color: inherit; }
   color: var(--fg-muted);
 }
 
-/* Inline links: padding widens the hit area to 44px+ without changing the line layout. */
+/* Inline links: padding widens the hit area. */
 .contact__details dd > a:not(.btn, .contact__directions) {
   padding-block: .9rem;
   overflow-wrap: anywhere;  /* breaks only if the email would overflow */
 }
 
-/* Directions is an inline-block on its own line: its margins cancel the padding so the row keeps its rhythm. */
+/* Inline-block: its margins cancel the link padding. */
 .contact__directions {
   display: inline-block;
   margin-block: calc(var(--s-2) - .625rem) -.625rem;
@@ -1060,40 +1142,130 @@ button { font: inherit; color: inherit; }
   margin-top: var(--s-12);
 }
 
-.contact__frame {
-  border: 1px solid var(--rule-c);
+.contact__status h3 {
+  margin-bottom: var(--s-3);
+}
+
+/* Fields post to the Google Form. Chips are radio inputs. */
+.form {
+  display: grid;
+  gap: var(--s-6);
+}
+
+.form__set {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.form__set + .form__set {
+  margin-top: var(--s-6);
+}
+
+.form__set legend {
+  margin-bottom: var(--s-3);
+  padding: 0;
+}
+
+.field {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  min-height: var(--s-12);
+  padding: 0 var(--s-3);
+  border: 1px solid var(--field-border);
   border-radius: var(--radius);
   background: var(--paper);
+  color: var(--ink);
+  font: inherit;
 }
 
-/* Heights measured from the form itself (the largest scroll height at each frame width, plus 40px). */
-.contact__frame iframe {
-  width: 100%;
-  height: 1032px;
-  border-radius: calc(var(--radius) - 1px);
+.field textarea {
+  min-height: 0;
+  padding: var(--s-3);
+  resize: vertical;
 }
 
-/* The frame does not clip, so the iframe's own ring shows when focus reaches the form. */
-.contact__frame iframe:focus,
-.contact__frame iframe:focus-visible,
-.contact__frame iframe:focus-within {
+.field .is-invalid {
+  border: 2px solid var(--error);
+}
+
+.form__error,
+.form__alert {
+  font-size: var(--fs-small);
+  color: var(--error);
+}
+
+/* Below 48rem: two columns; a third location chip spans both. */
+.chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-2);
+}
+
+.chips--location .chip:last-child {
+  grid-column: 1 / -1;
+}
+
+/* From 48rem: equal chip columns (three and two). */
+@media (min-width: 48rem) {
+  .chips--location {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .chips--location .chip:last-child {
+    grid-column: auto;
+  }
+}
+
+/* Label and box fill the grid cell, so chips in a row match height. */
+.chip {
+  display: flex;
+  cursor: pointer;
+}
+
+.chip span {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-height: var(--hit);
+  padding: var(--s-2) var(--s-4);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.chip input:checked + span {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.chip input:focus-visible + span {
   outline: 3px solid var(--focus-c);
   outline-offset: 3px;
 }
 
-.contact__fallback {
-  margin-top: var(--s-4);
+.form__submit {
+  justify-self: start;
+}
+
+.form__note {
   font-size: var(--fs-small);
+  color: var(--fg-muted);
 }
 
-.contact__fallback a {
-  padding-block: .9rem;
-}
-
-@media (min-width: 48rem) {
-  .contact__frame iframe {
-    height: 970px;
-  }
+.form__note a {
+  padding-block: .9rem;  /* 44px+ hit area; line layout unchanged */
 }
 
 @media (min-width: 64rem) {
@@ -1105,10 +1277,6 @@ button { font: inherit; color: inherit; }
     grid-column: 7 / 13;
     margin-top: 0;
   }
-
-  .contact__frame iframe {
-    height: 1012px;
-  }
 }
 
 /* ---------- Footer ---------- */
@@ -1119,12 +1287,6 @@ button { font: inherit; color: inherit; }
 
 .site-footer__title {
   margin-bottom: var(--s-4);
-  font-size: var(--fs-h2);
-  font-weight: 800;
-  font-stretch: 125%;
-  line-height: 1.05;
-  letter-spacing: -.01em;
-  text-transform: uppercase;
   text-wrap: balance;
 }
 
@@ -1163,13 +1325,6 @@ button { font: inherit; color: inherit; }
   overflow-wrap: anywhere;  /* breaks only if it would overflow */
 }
 
-/* From 64rem: one line, may run 2px into the column gap. */
-@media (min-width: 64rem) {
-  .site-footer__list a {
-    white-space: nowrap;
-  }
-}
-
 .site-footer__bottom {
   margin-top: var(--s-12);
   padding-top: var(--s-6);
@@ -1178,6 +1333,7 @@ button { font: inherit; color: inherit; }
   color: var(--fg-muted);
 }
 
+/* 64–80rem: Quick Links moves under the brand. */
 @media (min-width: 64rem) {
   .site-footer__grid {
     align-items: start;
@@ -1191,12 +1347,27 @@ button { font: inherit; color: inherit; }
     margin-top: 0;
   }
 
-  .site-footer__col--locations { grid-column: 6 / 8; }
-  .site-footer__col--contact { grid-column: 8 / 11; }
-  .site-footer__col--links { grid-column: 11 / 13; }
+  .site-footer__col--locations { grid-column: 6 / 9; }
+  .site-footer__col--contact { grid-column: 9 / 13; }
+  .site-footer__col--links {
+    grid-column: 1 / 6;
+    grid-row: 2;
+    margin-top: var(--s-12);
+  }
 
   .site-footer__bottom {
     margin-top: var(--s-16);
+  }
+}
+
+/* From 80rem: one row of four blocks. */
+@media (min-width: 80rem) {
+  .site-footer__col--locations { grid-column: 6 / 8; }
+  .site-footer__col--contact { grid-column: 8 / 11; }
+  .site-footer__col--links {
+    grid-column: 11 / 13;
+    grid-row: auto;
+    margin-top: 0;
   }
 }
 
