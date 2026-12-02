@@ -151,9 +151,9 @@ button { font: inherit; color: inherit; }
   }
 }
 
+/* Anchors clear the header through html's scroll-padding-top only; no scroll-margin here, or the offset counts twice. */
 .section {
   padding-block: var(--section-y);
-  scroll-margin-top: var(--header-h);
 }
 
 .section--alt {
@@ -321,11 +321,36 @@ button { font: inherit; color: inherit; }
   .start .btn--secondary:hover {
     color: var(--ink);
   }
+
+  /* A busy Send Message keeps its resting green while the pointer is over it. */
+  .form__submit[aria-disabled="true"]:hover {
+    background: var(--green);
+  }
 }
 
 /* After :hover so a pressed button shows --green-active. */
 .btn--primary:active {
   background: var(--green-active);
+}
+
+/* Busy Send Message: same label and width, but it reads as not clickable. */
+.form__submit[aria-disabled="true"] {
+  cursor: progress;
+  opacity: .7;
+}
+
+/* Pressed secondary buttons: a grey fill, outside the hover media query so touch gets it too.
+   --fg-muted is the grey text token on light and the light grey on dark, so the text colours below follow it. */
+.btn--secondary:active {
+  background: var(--fg-muted);
+  color: var(--paper);
+}
+
+.hero .btn--secondary:active,
+.section--dark .btn--secondary:active,
+.site-footer .btn--secondary:active,
+.start .btn--secondary:active {
+  color: var(--ink);
 }
 
 /* Icons: 24px grid, 2px round stroke, currentColor. */
@@ -451,7 +476,14 @@ button { font: inherit; color: inherit; }
   z-index: 20;
   background: var(--paper);
   color: var(--ink);
-  border-bottom: 1px solid var(--rule);
+  box-shadow: inset 0 -1px 0 var(--rule);  /* drawn inside the box, so the header is exactly --header-h tall */
+}
+
+/* Focusing a control in the sticky header scrolls the page by the scroll padding (Chromium: 422px from 5130).
+   The header is always on screen, so these controls need no scroll margin: a negative one cancels the padding. */
+.site-header a,
+.nav-toggle {
+  scroll-margin-top: calc(var(--header-h) * -1);
 }
 
 /* Wraps only without JS, where the nav sits on its own row below the brand. */
@@ -652,7 +684,6 @@ button { font: inherit; color: inherit; }
   justify-content: flex-end;
   min-height: min(46rem, 100svh - var(--header-h));
   padding-block: var(--s-24) var(--s-12);
-  scroll-margin-top: var(--header-h);
 }
 
 /* Clip the photo here, not the section. */
@@ -897,11 +928,13 @@ button { font: inherit; color: inherit; }
 }
 
 /* How to start: an ink panel on the page grid (1–6 / 7–12). #start is the target of every "Book a Free Trial" link.
-   The sticky-header offset comes from html's scroll-padding-top; adding scroll-margin here would count it twice. */
+   The sticky-header offset comes from html's scroll-padding-top. The extra margin is spacing only: it keeps the
+   focus ring, which is drawn 6px outside the panel, clear of the header. */
 .start {
   margin-top: var(--s-16);
   padding-block: var(--s-8);
   border-radius: var(--radius);
+  scroll-margin-top: var(--s-4);
 }
 
 .start > * {
@@ -1162,7 +1195,7 @@ button { font: inherit; color: inherit; }
   display: flex;
   width: max-content;
   max-width: 100%;
-  margin-top: var(--s-4);
+  margin-top: calc(var(--s-4) + .25rem);  /* 10px clear of the Directions link above */
 }
 
 /* Inline links: padding widens the hit area. */
@@ -1180,6 +1213,11 @@ button { font: inherit; color: inherit; }
 
 .contact__form {
   margin-top: var(--s-12);
+}
+
+/* The sent panel is scrolled to when it appears: start it a little below the header, as #start does. */
+.contact__status {
+  scroll-margin-top: var(--s-4);
 }
 
 .contact__status h3 {
@@ -1220,6 +1258,12 @@ button { font: inherit; color: inherit; }
 /* After a send the form is hidden, not removed. Its display rule above would otherwise win. */
 .form[hidden] {
   display: none;
+}
+
+/* A focused field or chip scrolls below the sticky header with its label still in view. */
+.form input,
+.form textarea {
+  scroll-margin-top: 2.5rem;
 }
 
 .form__set {

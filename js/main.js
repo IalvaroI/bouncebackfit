@@ -19,13 +19,22 @@
   var closeWide = function (e) { if (e.matches) setOpen(false); };
   if (wide.addEventListener) wide.addEventListener('change', closeWide);
   else wide.addListener(closeWide);  // Safari < 14
+  // preventScroll: moving focus into the panel must not jump the page.
   toggle.addEventListener('click', function () {
     var open = toggle.getAttribute('aria-expanded') !== 'true';
     setOpen(open);
-    if (open) nav.querySelector('a').focus();
+    if (open) nav.querySelector('a').focus({ preventScroll: true });
   });
   nav.addEventListener('click', function (e) {
-    if (e.target.closest('a')) setOpen(false);
+    var link = e.target.closest('a');
+    if (!link) return;
+    setOpen(false);
+    // Moving the panel drops focus. Focus the section the link names; the browser's own jump still scrolls.
+    var target = link.hash && document.getElementById(link.hash.slice(1));
+    if (target) {
+      if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
   });
   // Focus leaving the panel closes it, so it never covers the control that has focus.
   // Focus going to the menu button is left to the button's own click, which toggles the panel.
@@ -43,7 +52,7 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
       setOpen(false);
-      toggle.focus();
+      toggle.focus({ preventScroll: true });
     }
   });
 
@@ -167,7 +176,8 @@
       sentBook.hidden = s.locations.join() === 'Metuchen' || s.interests.join() === 'Team Training';
       form.hidden = true;
       done.hidden = false;
-      done.focus();
+      done.focus({ preventScroll: true });
+      done.scrollIntoView({ block: 'start' });  // the panel is taller than most phones: start at its heading
     }
 
     // Send another message: name, phone and e-mail stay; the message and every box are cleared.
@@ -208,6 +218,7 @@
       var timer = setTimeout(function () { controller.abort(); }, 20000);  // silence for 20 s is a failure
       var slow = setTimeout(function () { wait.textContent = 'Still sending…'; }, 5000);
       var settle = function () { clearTimeout(timer); clearTimeout(slow); wait.textContent = ''; };
+      wait.textContent = 'Sending your message…';  // announced at once; the 5 s note below replaces it
       setBusy(true);
       fetch(form.action, { method: 'POST', mode: 'no-cors', body: body, signal: controller.signal }).then(
         function () { settle(); showDone(s); },
