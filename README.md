@@ -5,7 +5,7 @@ This is the one-page marketing site for Bounce Back Fitness, a corrective and fu
 ## File layout
 
 - `index.html`: the page. Sections are in `<main>`.
-- `404.html`: the not-found page, served at any unknown path.
+- `404.html`: the not-found page. Hosts serve it for unknown paths only when they are configured to; the Python preview server below does not.
 - `css/styles.css`: the only stylesheet. Design tokens are at the top, in `:root`.
 - `js/main.js`: mobile menu, click-to-load video tiles, current year.
 - `assets/fonts/`: Archivo variable font (`archivo-var.woff2`) and its license.
@@ -28,7 +28,7 @@ Then open http://localhost:8000 in a browser.
 - Programs: the `#programs` section in `index.html`.
 - Videos: each `.yt-lite` link in `index.html` holds the YouTube ID in `href` and `data-yt-id`. The poster images are in `assets/img/`.
 - Form URL: the `src` of the `iframe` in the `#contact` section. The "Open it in a new tab" link beside it uses the same form address without `embedded=true`.
-- Booking URL: the Square link appears in the header, the hero, the contact section and the footer. Change all four.
+- Booking URL: the Square link appears three times in `index.html`: in the header, in the Contact section and in the footer. `404.html` repeats the header and footer, so it has two more. Change all five.
 - Colours, type and spacing: the tokens at the top of `css/styles.css`.
 
 ## Owner to confirm

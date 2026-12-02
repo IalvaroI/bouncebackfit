@@ -57,6 +57,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  scroll-padding-top: var(--header-h);  /* focused or jumped-to targets clear the sticky header */
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -191,6 +192,7 @@ button { font: inherit; color: inherit; }
   line-height: 1.3;
   letter-spacing: .08em;
   text-transform: uppercase;
+  text-wrap: pretty;
 }
 
 .lead {
@@ -199,6 +201,7 @@ button { font: inherit; color: inherit; }
   line-height: 1.5;
   color: var(--fg-muted);
   max-width: var(--measure);
+  text-wrap: pretty;
 }
 
 @media (min-width: 48rem) {
@@ -271,10 +274,6 @@ button { font: inherit; color: inherit; }
   border-color: var(--focus-c);
 }
 
-.btn--primary:active {
-  background: var(--green-active);
-}
-
 .btn--secondary {
   background: transparent;
   color: var(--fg);
@@ -290,6 +289,11 @@ button { font: inherit; color: inherit; }
     background: var(--fg);
     color: var(--surface);
   }
+}
+
+/* After :hover, so a pressed button shows --green-active, not the hover colour. */
+.btn--primary:active {
+  background: var(--green-active);
 }
 
 /* Icons: 24px grid, 2px round stroke, currentColor. */
@@ -473,6 +477,7 @@ button { font: inherit; color: inherit; }
 .nav-toggle[aria-expanded="true"] .nav-toggle__icon--close { display: block; }
 
 .site-nav {
+  order: 1;              /* after the CTA when it wraps to its own row (no-JS mobile) */
   flex-basis: 100%;
 }
 
@@ -482,8 +487,8 @@ button { font: inherit; color: inherit; }
 
 .site-nav__link {
   display: block;
-  min-height: 3rem;
-  line-height: 3rem;
+  min-height: var(--s-12);
+  line-height: var(--s-12);
   padding-inline: var(--gutter);
   color: var(--ink);
   text-decoration: none;
@@ -547,9 +552,11 @@ button { font: inherit; color: inherit; }
   }
 
   .site-nav__link {
-    min-height: 0;
-    line-height: 1.3;
-    padding-inline: 0;
+    display: inline-block;
+    min-height: 2.75rem;   /* 44px hit area */
+    line-height: 2.75rem;  /* text stays on the same centre line */
+    padding-inline: var(--s-2);  /* widens the hit area; the negative margin keeps the spacing */
+    margin-inline: calc(var(--s-2) * -1);
   }
 
   .site-header__cta {
@@ -565,7 +572,6 @@ button { font: inherit; color: inherit; }
 .hero {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -574,10 +580,17 @@ button { font: inherit; color: inherit; }
   scroll-margin-top: var(--header-h);
 }
 
+/* The photo is clipped here, not the section, so wrapped text and buttons are never cut off. */
 .hero__media {
   position: absolute;
   inset: 0;
   z-index: -2;
+  overflow: hidden;
+}
+
+/* Stretch the container across the hero so its text starts on the same edge as the section headings. */
+.hero > .container {
+  width: 100%;
 }
 
 .hero__media img {
@@ -604,21 +617,34 @@ button { font: inherit; color: inherit; }
   margin-bottom: var(--s-6);
 }
 
+/* Eyebrow halves stack below 48rem (separator hidden); from 48rem they share one line. */
+.hero__part {
+  display: block;
+}
+
+.hero__sep {
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  .hero__part,
+  .hero__sep {
+    display: inline;
+  }
+}
+
 .hero__figure {
   margin-top: var(--s-12);
 }
 
-/* Stretch and tracking are reduced from the h1 token so each word fits on one line at 320px (the
-   token size leaves no room at 125%). "Bounce Back" then spans the container width. */
+/* Token stretch and tracking (SPEC section 4). Below about 64rem "Bounce Back" does not fit one line at
+   125%, so the words wrap onto their own lines instead of overflowing. */
 .hero__title {
   margin-bottom: var(--s-6);
-  font-stretch: 118%;
-  letter-spacing: -.03em;
 }
 
 .hero__line {
   display: block;
-  white-space: nowrap;
 }
 
 .hero__line--accent {
@@ -631,8 +657,23 @@ button { font: inherit; color: inherit; }
 
 .hero__actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: var(--s-3);
+}
+
+.hero__actions .btn {
+  width: 100%;
+}
+
+@media (min-width: 30rem) {
+  .hero__actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .hero__actions .btn {
+    width: auto;
+  }
 }
 
 .hero__caption {
@@ -640,7 +681,7 @@ button { font: inherit; color: inherit; }
   color: var(--fg-muted);
 }
 
-/* From 64rem the headline spans the container; lead and actions (columns 1–7) and the video (columns 8–12) share the row below, bottom-aligned. */
+/* From 64rem the headline spans the container; lead and actions (columns 1–7) and the video (columns 8–12) share the row below, bottom-aligned (SPEC section 6). */
 @media (min-width: 64rem) {
   .hero__grid {
     align-items: end;
@@ -649,10 +690,6 @@ button { font: inherit; color: inherit; }
   .hero__label,
   .hero__title {
     grid-column: 1 / -1;
-  }
-
-  .hero__title {
-    margin-bottom: var(--s-12);
   }
 
   .hero__text {
@@ -831,9 +868,16 @@ button { font: inherit; color: inherit; }
   min-width: 0;
 }
 
+/* Inline links: padding widens the hit area to 44px+ without changing the line layout. */
+.contact__details dd > a:not(.btn, .contact__directions) {
+  padding-block: .9rem;
+}
+
+/* Directions is an inline-block on its own line: its margins cancel the padding so the row keeps its rhythm. */
 .contact__directions {
   display: inline-block;
-  margin-top: var(--s-2);
+  margin-block: calc(var(--s-2) - .625rem) -.625rem;
+  padding-block: .625rem;
 }
 
 .contact__form {
@@ -841,7 +885,6 @@ button { font: inherit; color: inherit; }
 }
 
 .contact__frame {
-  overflow: hidden;
   border: 1px solid var(--rule-c);
   border-radius: var(--radius);
   background: var(--paper);
@@ -851,11 +894,24 @@ button { font: inherit; color: inherit; }
 .contact__frame iframe {
   width: 100%;
   height: 1032px;
+  border-radius: calc(var(--radius) - 1px);
+}
+
+/* The frame does not clip, so the iframe's own ring shows when focus reaches the form. */
+.contact__frame iframe:focus,
+.contact__frame iframe:focus-visible,
+.contact__frame iframe:focus-within {
+  outline: 3px solid var(--focus-c);
+  outline-offset: 3px;
 }
 
 .contact__fallback {
   margin-top: var(--s-4);
   font-size: var(--fs-small);
+}
+
+.contact__fallback a {
+  padding-block: .9rem;
 }
 
 @media (min-width: 48rem) {
@@ -888,6 +944,17 @@ button { font: inherit; color: inherit; }
 
 .site-footer__title {
   margin-bottom: var(--s-4);
+  font-size: var(--fs-h2);
+  font-weight: 800;
+  font-stretch: 125%;
+  line-height: 1.05;
+  letter-spacing: -.01em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.site-footer__line {
+  display: block;
 }
 
 .site-footer__text {
@@ -915,7 +982,17 @@ button { font: inherit; color: inherit; }
 }
 
 .site-footer__list a {
-  white-space: nowrap;  /* the email stays whole; at 64rem it may run 2px into the column gap */
+  padding-block: .9rem;  /* 44px+ hit area; line layout unchanged */
+  padding-inline: var(--s-2);  /* 44px+ wide too; the negative margin keeps the text where it was */
+  margin-inline: calc(var(--s-2) * -1);
+  overflow-wrap: anywhere;  /* breaks only when the email would overflow, e.g. under text spacing */
+}
+
+/* From 64rem the email stays whole on one line; it may run 2px into the column gap. */
+@media (min-width: 64rem) {
+  .site-footer__list a {
+    white-space: nowrap;
+  }
 }
 
 .site-footer__bottom {
