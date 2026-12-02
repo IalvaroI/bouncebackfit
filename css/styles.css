@@ -225,7 +225,9 @@ button { font: inherit; color: inherit; }
   color: var(--fg-muted);
 }
 
-.visually-hidden {
+/* The form's status line is hidden while it is empty, so it takes no gap in the form. */
+.visually-hidden,
+.form__wait:empty {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -416,6 +418,29 @@ button { font: inherit; color: inherit; }
   border: 1px solid var(--rule-c);
   border-radius: var(--radius);
   background: var(--ink);
+}
+
+/* The frame is focused by script, so the ring does not wait for :focus-visible. It sits on the wrapper:
+   a focused iframe only matches :focus once its own page has focus, while :focus-within matches at once. */
+.yt-lite__wrap {
+  position: relative;
+}
+
+.yt-lite__wrap:focus-within {
+  outline: 3px solid var(--focus-c);
+  outline-offset: 3px;
+}
+
+/* "Loading video…" over the frame until it loads. Top left, like the rest of the text. */
+.yt-lite__note {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  margin: 0;
+  padding: var(--s-4);
+  color: var(--on-dark-muted);
+  pointer-events: none;
 }
 
 /* ---------- Header ---------- */
@@ -690,6 +715,7 @@ button { font: inherit; color: inherit; }
 /* Bounce / Back / Fitness below 64rem; Bounce Back / Fitness from 64rem. */
 .hero__title {
   margin-bottom: var(--s-6);
+  overflow-wrap: break-word;  /* a visitor's letter-spacing never causes sideways scroll at 320px */
 }
 
 .hero__line {
@@ -923,14 +949,28 @@ button { font: inherit; color: inherit; }
   border-bottom: 1px solid var(--rule-c);
 }
 
+/* Below 48rem each button fills the panel, so the rows read as one list. */
+.start__row dd {
+  flex: 1 1 100%;
+}
+
+.start__row .btn {
+  width: 100%;
+}
+
 @media (min-width: 48rem) {
   /* Label and button stay side by side. */
   .start__row {
     flex-wrap: nowrap;
   }
 
-  .start__row dt {
+  .start__row dt,
+  .start__row dd {
     flex: none;
+  }
+
+  .start__row .btn {
+    width: auto;
   }
 
   .start {
@@ -1146,7 +1186,7 @@ button { font: inherit; color: inherit; }
   margin-bottom: var(--s-3);
 }
 
-/* Fields post to the Google Form. Chips are radio inputs. */
+/* Fields post to the Google Form. Chips are checkbox inputs. */
 .form {
   display: grid;
   gap: var(--s-6);
@@ -1201,26 +1241,11 @@ button { font: inherit; color: inherit; }
   color: var(--error);
 }
 
-/* Below 48rem: two columns; a third location chip spans both. */
+/* Both groups: two equal columns at every width, so no chip sits alone on a row. */
 .chips {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s-2);
-}
-
-.chips--location .chip:last-child {
-  grid-column: 1 / -1;
-}
-
-/* From 48rem: equal chip columns (three and two). */
-@media (min-width: 48rem) {
-  .chips--location {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .chips--location .chip:last-child {
-    grid-column: auto;
-  }
 }
 
 /* Label and box fill the grid cell, so chips in a row match height. */
@@ -1255,8 +1280,16 @@ button { font: inherit; color: inherit; }
   outline-offset: 3px;
 }
 
+/* Wide enough for "Send Message", so "Sending…" does not shrink the button. */
 .form__submit {
   justify-self: start;
+  min-width: 13.1em;
+}
+
+/* Live region for the slow-send note. */
+.form__wait {
+  font-size: var(--fs-small);
+  color: var(--fg-muted);
 }
 
 .form__note {

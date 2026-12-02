@@ -26,25 +26,27 @@ Then open http://localhost:8000 in a browser.
 
 In page order: Hero (`#top`), Plan (`#plan`), Programs (`#programs`), Testimonials (`#testimonials`), About (`#about`), Contact (`#contact`), then the footer. The header and footer links point to Programs, Testimonials, About and Contact, in that order.
 
-The Programs section ends with "How to start", a dark panel with the three ways to book: Woodbridge, Metuchen and Team Training. The Metuchen and Team Training buttons open the contact section and select the matching chip in its form (`data-prefill-*` attributes, handled in `js/main.js`).
+The Programs section ends with "How to start", a dark panel with the three ways to book: Woodbridge, Metuchen and Team Training. The Metuchen and Team Training buttons open the contact section and check the matching box in its form (`data-prefill-*` attributes, handled in `js/main.js`). Each button is full width below 48rem.
 
 ## Where to edit
 
 - Copy and sections: `index.html`. Each section is a `<section>` with an `id` that matches its nav link.
 - Programs: the `#programs` section in `index.html`.
-- Videos: each `.yt-lite` link in `index.html` holds the YouTube ID in `href` and `data-yt-id`. The poster images are in `assets/img/`.
+- Videos: each `.yt-lite` link in `index.html` holds the YouTube ID in `href` and `data-yt-id`. The poster images are in `assets/img/`. Without JavaScript a video link opens YouTube in a new tab. With JavaScript the tile is swapped for the player, with a "Loading video…" note until the frame loads.
 - Contact form: the `form` in the `#contact` section of `index.html` holds the Google Form address in its `action` attribute. Each field is named with its Google Form entry id: `entry.905721507` (Name), `entry.1692199221` (Phone number), `entry.1822418800` (Email), `entry.551424707` (Message). If the Google Form is rebuilt, change the `action` and those four names. The "Use the Google Form" link under the form is the same form address with only `?hl=en`.
-- Form styles: the `.form`, `.field`, `.chip` and `.contact__status` rules in `css/styles.css`. The messages and labels are in `index.html`.
+- Form styles: the `.form`, `.field`, `.chip` and `.contact__status` rules in `css/styles.css`. The messages and labels are in `index.html`. The Location and Interested in pickers are checkboxes (`name="location"` and `name="interest"`), so a visitor can check more than one.
 - Booking URL: the Square link appears eight times in `index.html`: the header, the hero, How to start, the Contact list, the contact status block and the footer, plus the two JSON-LD fields in the Woodbridge `makesOffer` and `potentialAction`. It appears twice in `404.html` (header and footer). Change all ten.
 - Colours, type and spacing: the tokens at the top of `css/styles.css`.
 
 ### How the form submits
 
-- With JavaScript, `js/main.js` checks the four fields, then POSTs them as form-encoded data with `fetch` in `no-cors` mode, and replaces the form with a "Message sent" status. The browser cannot read Google's reply, so a message counts as sent when the request leaves without a network error. If it fails, or does not answer within 20 seconds, the values stay in the form and a `role="alert"` shows a mailto fallback. While the message is sending, the button reads "Sending…" and repeat presses are ignored; it uses `aria-disabled` rather than `disabled` so keyboard focus stays on it.
-- The Location and Interested in chips have no entries of their own in the Google Form. When one is chosen, `js/main.js` puts `Location: …` and `Interested in: …` on the first lines of the Message, then a blank line.
-- The chips can be cleared: click a checked chip again (or press Space on it) to remove that choice.
+- With JavaScript, `js/main.js` checks the four fields, then POSTs them as form-encoded data with `fetch` in `no-cors` mode, and replaces the form with a "Message sent" status. The browser cannot read Google's reply, so a message counts as sent when the request leaves without a network error. If it fails, or does not answer within 20 seconds, the values stay in the form and a `role="alert"` says the message may have arrived and gives the mailto fallback. While the message is sending, the button reads "Sending…" at the same width and repeat presses are ignored; it uses `aria-disabled` rather than `disabled` so keyboard focus stays on it. After 5 seconds a "Still sending…" line appears under the button, and it is cleared when the request settles.
+- The phone number must have ten digits. Spaces, brackets, dashes and a leading 1 (country code) are ignored, so `+1 (732) 555-0100` is accepted. An empty field and a field that is not ten digits have different messages.
+- JavaScript turns the browser's own validation off (`form.noValidate`), so only the custom messages show.
+- The Location and Interested in checkboxes have no entries of their own in the Google Form. For each group with a checked box, `js/main.js` puts one line at the top of the Message: `Location: Woodbridge, Metuchen` and `Interested in: Personal Training, Team Training`, values in page order, then a blank line. A group with nothing checked gets no line.
+- A checkbox is cleared the usual way: click it again, or press Space on it.
 - The `company` field is a honeypot: it is hidden from people and skipped by Tab. Its `name` is set by `js/main.js`, not in the markup, so a native submit never sends it. If it has a value, the success state is shown and nothing is sent.
-- Without JavaScript the form posts natively to the Google Form, which shows its own confirmation page. The chip pickers are hidden in that case.
+- Without JavaScript the form posts natively to the Google Form, which shows its own confirmation page. The pickers are hidden in that case. The browser's required and e-mail checks run first, so an empty or invalid form is not posted. The form has no `novalidate` attribute for this reason.
 
 ## Testing the form
 
