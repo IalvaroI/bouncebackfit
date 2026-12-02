@@ -16,7 +16,19 @@
 
   // Both pages carry the header, so the menu is always present.
   var wide = window.matchMedia('(min-width: 64rem)');
-  var closeWide = function (e) { if (e.matches) setOpen(false); };
+  // Moving the open panel, or hiding the Menu button, drops keyboard focus. Keep it in the header: on the CTA.
+  // Where focus last was is recorded as it moves: the browser can drop focus from a control as it hides it,
+  // before any resize event, so the focus state is not read at the breakpoint.
+  var inMenu = false;
+  document.addEventListener('focusin', function (e) {
+    inMenu = nav.contains(e.target) || e.target === toggle;
+  });
+  var closeWide = function (e) {
+    if (!e.matches) return;
+    var keep = inMenu;  // read before the panel moves
+    setOpen(false);
+    if (keep) cta.focus({ preventScroll: true });
+  };
   if (wide.addEventListener) wide.addEventListener('change', closeWide);
   else wide.addListener(closeWide);  // Safari < 14
   // preventScroll: moving focus into the panel must not jump the page.
@@ -132,7 +144,10 @@
       if (ctrl === phone) msg.textContent = ctrl.value.trim() ? PHONE_SHORT : PHONE_EMPTY;
       ctrl.classList.toggle('is-invalid', bad);
       ctrl.setAttribute('aria-invalid', bad);
-      ctrl.setAttribute('aria-describedby', msg.id);
+      // The phone hint stays described; its error joins it while the field is invalid.
+      var ids = bad ? [msg.id] : [];
+      if (ctrl === phone) ids.unshift('contact-phone-hint');
+      ctrl.setAttribute('aria-describedby', ids.join(' ') || msg.id);
       msg.hidden = !bad;
     }
 
@@ -167,13 +182,21 @@
       button.textContent = on ? 'Sending…' : label;
     }
 
-    // After a send the form is hidden, not removed, and the panel shows what was sent.
+    // The message and every box are cleared. Name, phone and e-mail stay.
+    function clearMessage() {
+      form.querySelectorAll('input[type="checkbox"]').forEach(function (box) { box.checked = false; });
+      message.value = '';
+    }
+
+    // After a send the form is hidden, not removed, and the panel shows what was sent. The message and boxes are
+    // cleared too: Back brings the form back with its values, and a second Send must not post the same text again.
     function showDone(s) {
       done.querySelectorAll('[data-sent]').forEach(function (dd) {
         dd.textContent = s[dd.getAttribute('data-sent')];
       });
       // The booking page is for Woodbridge trial sessions, so no sentence when Metuchen or only Team Training is ticked.
       sentBook.hidden = s.locations.join() === 'Metuchen' || s.interests.join() === 'Team Training';
+      clearMessage();
       form.hidden = true;
       done.hidden = false;
       done.focus({ preventScroll: true });
@@ -182,8 +205,7 @@
 
     // Send another message: name, phone and e-mail stay; the message and every box are cleared.
     again.addEventListener('click', function () {
-      form.querySelectorAll('input[type="checkbox"]').forEach(function (box) { box.checked = false; });
-      message.value = '';
+      clearMessage();
       setBusy(false);
       done.hidden = true;
       form.hidden = false;
@@ -229,6 +251,7 @@
     // A prefill link ticks its box and puts the cursor in Name, so the next key goes to the form.
     document.querySelectorAll('[data-prefill-location], [data-prefill-interest]').forEach(function (link) {
       link.addEventListener('click', function () {
+        if (form.hidden) again.click();  // after a send the form is hidden: show it, so the box below is seen
         var name = link.hasAttribute('data-prefill-location') ? 'location' : 'interest';
         var input = form.querySelector('input[name="' + name + '"][value="' + link.getAttribute('data-prefill-' + name) + '"]');
         if (input) input.checked = true;

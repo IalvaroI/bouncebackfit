@@ -43,6 +43,7 @@
   --container: 76rem;  --gutter: clamp(1.25rem, 5vw, 2.5rem);  --gap: clamp(1.25rem, 3vw, 2.5rem);
   --section-y: clamp(4rem, 2.5rem + 6vw, 7.5rem);
   --header-h: 4.5rem;  --radius: 6px;
+  --header-offset: 0px;  /* room the header takes at the top of the page: its height while sticky, else 0 (see Header) */
   --hit: 2.75rem;      /* minimum hit area for small controls */
   --dur: 160ms;  --ease: cubic-bezier(.2, .7, .2, 1);
 }
@@ -62,7 +63,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scroll-padding-top: var(--header-h);  /* targets clear the sticky header */
+  scroll-padding-top: var(--header-offset);  /* targets clear the sticky header, and nothing when it scrolls away */
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -238,6 +239,12 @@ button { font: inherit; color: inherit; }
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+/* Containers focused by script (sections, How to start, the sent panel) are not controls: no ring.
+   The video wrapper's keyboard ring is separate (.yt-lite__wrap). */
+[tabindex="-1"]:focus {
+  outline: none;
 }
 
 .skip-link {
@@ -470,24 +477,50 @@ button { font: inherit; color: inherit; }
 
 /* ---------- Header ---------- */
 
+/* The header is static (it scrolls away) unless the rules below make it sticky. */
 .site-header {
-  position: sticky;
-  top: 0;
   z-index: 20;
   background: var(--paper);
   color: var(--ink);
   box-shadow: inset 0 -1px 0 var(--rule);  /* drawn inside the box, so the header is exactly --header-h tall */
 }
 
-/* Focusing a control in the sticky header scrolls the page by the scroll padding (Chromium: 422px from 5130).
-   The header is always on screen, so these controls need no scroll margin: a negative one cancels the padding. */
-.site-header a,
-.nav-toggle {
-  scroll-margin-top: calc(var(--header-h) * -1);
+/* Sticky only when it is one row tall and the screen has room for it: from 64rem (the nav is one row without JS),
+   or below 64rem with JS (the nav sits behind the Menu button). The viewport must be taller than 30rem.
+   --header-offset is the room it then takes at the top, for the anchors' scroll padding. */
+@media (min-width: 64rem) and (min-height: 30.0625rem) {
+  .site-header {
+    position: sticky;
+    top: 0;
+  }
+
+  :root {
+    --header-offset: var(--header-h);
+  }
 }
 
-/* Wraps only without JS, where the nav sits on its own row below the brand. */
+@media (min-height: 30.0625rem) {
+  .js .site-header {
+    position: sticky;
+    top: 0;
+  }
+
+  .js {
+    --header-offset: var(--header-h);
+  }
+}
+
+/* Focusing a control in the header scrolls the page by the scroll padding (Chromium: 422px from 5130) when the
+   header is sticky. Its controls then need a scroll margin that cancels the padding; with the header static it is 0. */
+.site-header a,
+.nav-toggle {
+  scroll-margin-top: calc(var(--header-offset) * -1);
+}
+
+/* Wraps only without JS, where the nav sits on its own row below the brand. The nav's panel is positioned
+   against this row, so the panel stays under the header when the header itself is static. */
 .site-header__inner {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -598,10 +631,11 @@ button { font: inherit; color: inherit; }
   text-underline-offset: .2em;
 }
 
-/* With JS, the mobile panel is a full-width layer under the header. */
+/* With JS, the mobile panel is a full-width layer under the header, above the page content. */
 .js .site-nav {
   display: none;
   position: absolute;
+  z-index: 20;
   top: 100%;
   left: 0;
   right: 0;
@@ -889,10 +923,6 @@ button { font: inherit; color: inherit; }
   font-weight: 700;
 }
 
-.programs__focus-list {
-  border-bottom: 1px solid var(--rule-c);
-}
-
 .programs__focus-list li {
   padding-block: var(--s-3);
   border-top: 1px solid var(--rule-c);
@@ -914,6 +944,11 @@ button { font: inherit; color: inherit; }
 
 .programs__format {
   color: var(--fg-muted);
+}
+
+/* The text link that ends a program's entry. Inline padding widens the hit area and leaves the line where it is. */
+.programs__ask a {
+  padding-block: .9rem;
 }
 
 @media (min-width: 64rem) {
@@ -1117,13 +1152,16 @@ button { font: inherit; color: inherit; }
   border-top: 1px solid var(--rule-c);
 }
 
+/* Numeral above its label on every width, so the labels share the numerals' left edge. */
 .stats__item {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--s-4);
+  display: block;
   padding-block: var(--s-6);
   border-bottom: 1px solid var(--rule-c);
+}
+
+.stats__item .label {
+  display: block;
+  margin-top: var(--s-3);
 }
 
 .stats__value {
@@ -1144,7 +1182,6 @@ button { font: inherit; color: inherit; }
   }
 
   .stats__item {
-    display: block;
     padding-block: var(--s-8) var(--s-6);
     border-bottom: 0;
   }
@@ -1156,11 +1193,6 @@ button { font: inherit; color: inherit; }
 
   .stats__value {
     display: block;
-  }
-
-  .stats__item .label {
-    display: block;
-    margin-top: var(--s-3);
   }
 }
 
@@ -1378,6 +1410,12 @@ button { font: inherit; color: inherit; }
   outline-offset: 3px;
 }
 
+@media (hover: hover) {
+  .chip:hover input:not(:checked) + span {
+    border-color: var(--ink);
+  }
+}
+
 /* Wide enough for "Send Message", so "Sending…" does not shrink the button. */
 .form__submit {
   justify-self: start;
@@ -1390,13 +1428,20 @@ button { font: inherit; color: inherit; }
   color: var(--fg-muted);
 }
 
+/* Format hint under a field label, and the note under Send: the same small muted text. */
+.form__hint,
 .form__note {
   font-size: var(--fs-small);
   color: var(--fg-muted);
 }
 
+.form__hint span {
+  white-space: nowrap;  /* the example number does not break at its hyphen */
+}
+
 .form__note a {
   padding-block: .9rem;  /* 44px+ hit area; line layout unchanged */
+  white-space: nowrap;   /* the words and the arrow stay together; the link moves down as one piece */
 }
 
 @media (min-width: 64rem) {

@@ -110,7 +110,7 @@
           <source type="image/webp" srcset="assets/img/logo-mark.webp">
           <img class="site-header__logo" src="assets/img/logo-mark.png" alt="" width="58" height="40">
         </picture>
-        <span class="site-header__name">Bounce Back Fitness</span>
+        <span class="site-header__name" translate="no">Bounce Back Fitness</span>
       </a>
       <nav class="site-nav" id="site-nav" aria-label="Primary">
         <ul class="site-nav__list">
@@ -139,7 +139,7 @@
       <div class="container">
         <div class="grid hero__grid">
           <p class="label hero__label"><span class="hero__part">Corrective &amp; Functional Training</span> <span class="hero__sep" aria-hidden="true">·&nbsp;</span><span class="hero__part">Woodbridge &amp; Metuchen, NJ</span></p>
-          <h1 class="hero__title" id="hero-title">
+          <h1 class="hero__title" id="hero-title" translate="no">
             <span class="hero__line"><span class="hero__word">Bounce</span> <span class="hero__word">Back</span></span>
             <span class="hero__line hero__line--accent">Fitness</span>
           </h1>
@@ -223,14 +223,15 @@
               <h3>Team Training</h3>
               <p class="label programs__format">Your whole team</p>
               <p>Athlete-focused training designed for the entire team to develop new skills and refine techniques at the highest level of performance.</p>
+              <p class="programs__ask"><a href="#contact" data-prefill-interest="Team Training">Ask about Team Training</a></p>
             </li>
           </ul>
         </div>
 
         <div class="start grid" id="start" tabindex="-1">
           <div class="start__intro">
-            <h3 class="start__title">Start with a complimentary <span class="start__duration">45-minute</span> trial session</h3>
-            <p class="start__text">For Personal Training and Tribe Training Membership. Online booking is for the Woodbridge location.</p>
+            <h3 class="start__title">Book a Free Trial</h3>
+            <p class="start__text">A complimentary <span class="start__duration">45-minute</span> trial session for Personal Training and Tribe Training Membership. Online booking is for the Woodbridge location.</p>
           </div>
           <dl class="start__options">
             <div class="start__row">
@@ -240,10 +241,6 @@
             <div class="start__row">
               <dt class="label">Metuchen</dt>
               <dd><a class="btn btn--secondary btn--sm" href="#contact" data-prefill-location="Metuchen">Message us<span class="visually-hidden"> about Metuchen</span></a></dd>
-            </div>
-            <div class="start__row">
-              <dt class="label">Team Training</dt>
-              <dd><a class="btn btn--secondary btn--sm" href="#contact" data-prefill-interest="Team Training">Message us<span class="visually-hidden"> about Team Training</span></a></dd>
             </div>
           </dl>
         </div>
@@ -386,25 +383,26 @@
               </div>
 
               <div class="field">
-                <label class="label" for="contact-name">Name (required)</label>
+                <label class="label" for="contact-name">Name <span aria-hidden="true">(required)</span></label>
                 <input id="contact-name" name="entry.905721507" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" required>
                 <p class="form__error" id="contact-name-error" hidden>Enter your name.</p>
               </div>
 
               <div class="field">
-                <label class="label" for="contact-phone">Phone number (required)</label>
-                <input id="contact-phone" name="entry.1692199221" type="tel" autocomplete="tel" inputmode="tel" enterkeyhint="next" required>
+                <label class="label" for="contact-phone">Phone number <span aria-hidden="true">(required)</span></label>
+                <p class="form__hint" id="contact-phone-hint">Include the area code, like <span>(732) 555-0100</span>.</p>
+                <input id="contact-phone" name="entry.1692199221" type="tel" autocomplete="tel" inputmode="tel" enterkeyhint="next" required aria-describedby="contact-phone-hint">
                 <p class="form__error" id="contact-phone-error" hidden>Enter a phone number.</p>
               </div>
 
               <div class="field">
-                <label class="label" for="contact-email">Email (required)</label>
+                <label class="label" for="contact-email">Email <span aria-hidden="true">(required)</span></label>
                 <input id="contact-email" name="entry.1822418800" type="email" autocomplete="email" enterkeyhint="next" required>
                 <p class="form__error" id="contact-email-error" hidden>Enter an email address, like name@example.com.</p>
               </div>
 
               <div class="field">
-                <label class="label" for="contact-message">Message (required)</label>
+                <label class="label" for="contact-message">Message <span aria-hidden="true">(required)</span></label>
                 <textarea id="contact-message" name="entry.551424707" rows="5" required></textarea>
                 <p class="form__error" id="contact-message-error" hidden>Enter a message.</p>
               </div>
@@ -417,8 +415,8 @@
               <p class="form__wait" role="status"></p>
 
               <div class="form__note">
-                <p>Sent to Bounce Back Fitness through Google Forms.</p>
-                <p>Trouble with this form? <a href="https://docs.google.com/forms/d/e/1FAIpQLSfYNRjC6H5EDgg_xbiiTv475G62DnCZYwsOBzl3vP2gJT2CQQ/viewform?hl=en" target="_blank" rel="noopener">Use the Google Form<svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg><span class="visually-hidden"> (opens in a new tab)</span></a></p>
+                <p>Your message goes to Bounce Back Fitness through Google Forms.</p>
+                <p>Trouble with this form? <a href="https://docs.google.com/forms/d/e/1FAIpQLSfYNRjC6H5EDgg_xbiiTv475G62DnCZYwsOBzl3vP2gJT2CQQ/viewform?hl=en" target="_blank" rel="noopener">Use the Google Forms page<svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg><span class="visually-hidden"> (opens in a new tab)</span></a></p>
               </div>
             </form>
 
@@ -457,7 +455,7 @@
     <div class="container">
       <div class="grid site-footer__grid">
         <div class="site-footer__brand">
-          <p class="site-footer__title"><span class="site-footer__line">Bounce Back</span><span class="site-footer__line">Fitness</span></p>
+          <p class="site-footer__title" translate="no"><span class="site-footer__line">Bounce Back</span><span class="site-footer__line">Fitness</span></p>
           <p class="site-footer__text">Corrective &amp; Functional Training — helping you recover from injuries, improve movement, and build lasting strength.</p>
           <a class="btn btn--primary btn--sm" href="#start">Book a Free Trial</a>
         </div>
@@ -490,6 +488,7 @@
             <li><a href="#testimonials">Testimonials</a></li>
             <li><a href="#about">About</a></li>
             <li><a href="#contact">Contact</a></li>
+            <li><a href="#top">Back to top</a></li>
           </ul>
         </div>
       </div>
