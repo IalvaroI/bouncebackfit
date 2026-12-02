@@ -395,6 +395,7 @@ button { font: inherit; color: inherit; }
   border-bottom: 1px solid var(--rule);
 }
 
+/* Wraps only without JS, where the nav sits on its own row below the brand. */
 .site-header__inner {
   display: flex;
   flex-wrap: wrap;
@@ -403,10 +404,15 @@ button { font: inherit; color: inherit; }
   min-height: var(--header-h);
 }
 
+.js .site-header__inner {
+  flex-wrap: nowrap;
+}
+
 .site-header__brand {
   display: inline-flex;
   align-items: center;
   gap: var(--s-3);
+  min-width: 0;          /* the name may wrap to two lines between 30rem and 40rem */
   min-height: 2.75rem;
   color: var(--ink);
   text-decoration: none;
@@ -432,7 +438,9 @@ button { font: inherit; color: inherit; }
 }
 
 .site-header__cta {
+  flex: none;
   margin-inline-start: auto;
+  white-space: nowrap;
 }
 
 /* Menu button: shown only when JS runs; the nav is shown inline without JS. */
@@ -587,7 +595,7 @@ button { font: inherit; color: inherit; }
 }
 
 .site-footer__list a {
-  overflow-wrap: anywhere;
+  white-space: nowrap;  /* the email stays whole; at 64rem it may run 2px into the column gap */
 }
 
 .site-footer__bottom {
