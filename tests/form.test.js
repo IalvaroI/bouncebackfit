@@ -5,6 +5,8 @@
 // submitted for real: any request to a host other than localhost is aborted, counted, and fails the run.
 // Prints one line per check; exits 1 if any check fails.
 const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
 
 const BASE = 'http://localhost:8799/';
 const ACTION = 'https://docs.google.com/forms/d/e/1FAIpQLSfYNRjC6H5EDgg_xbiiTv475G62DnCZYwsOBzl3vP2gJT2CQQ/formResponse';
@@ -46,7 +48,7 @@ async function run(browser, opts, body) {
       await sleep(mock.delay);
       return route.fulfill({ status: 200, contentType: 'text/html', body: '' });
     });
-    await page.goto(BASE, { waitUntil: 'load' });
+    await page.goto(BASE + (opts.path || ''), { waitUntil: 'load' });  // opts.path: another page of the site, e.g. 404.html
     await body({ page, mock });
   } finally {
     await ctx.close();
@@ -625,7 +627,7 @@ const checks = [
     });
   }],
 
-  ['How to start: three rows, in order: "Trial session · Woodbridge" with Book online to the booking page; "30+ Fit trial week · $29" with Message us about the 30+ Fit trial week, which ticks 30+ Fit; "A question first?" with Message us to the form. Team Training is not in the panel', async (browser) => {
+  ['How to start: three rows, in order: "Trial session · Woodbridge" with Book online to the booking page; "30+ Fit trial week · $29" with "Ask about 30+ Fit trial week", which ticks 30+ Fit; "A question first?" with Message us to the form. Team Training is not in the panel', async (browser) => {
     await run(browser, {}, async ({ page, mock }) => {
       const r = await page.evaluate(() => [...document.querySelectorAll('.start__row')].map((row) => {
         const a = row.querySelector('.btn');
@@ -633,9 +635,9 @@ const checks = [
       }));
       assert(r.length === 3, `rows: ${r.length}`);
       assert(r[0].name === 'Book online at Woodbridge (opens in a new tab)' && r[0].target === '_blank', `Woodbridge: ${JSON.stringify(r[0])}`);
-      assert(r[1].label === '30+ Fit trial week · $29' && r[1].name === 'Message us about the 30+ Fit trial week' && r[1].href === '#contact-form' && r[1].prefill === '30+ Fit',
+      assert(r[1].label === '30+ Fit trial week · $29' && r[1].name === 'Ask about 30+ Fit trial week' && r[1].href === '#contact-form' && r[1].prefill === '30+ Fit',
         `trial week row: ${JSON.stringify(r[1])}`);
-      assert(r[2].name === 'Message us' && r[2].href === '#contact-form', `question row: ${JSON.stringify(r[2])}`);
+      assert(r[2].name === 'Message us' && r[2].href === '#contact-form' && r[2].prefill === null, `question row: ${JSON.stringify(r[2])}`);
       const labels = await page.evaluate(() => [...document.querySelectorAll('.start__options dt')].map((dt) => dt.textContent));
       assert(labels.join() === 'Trial session · Woodbridge,30+ Fit trial week · $29,A question first?', `row labels: ${labels}`);
       assert(await page.evaluate(() => !document.querySelector('[data-prefill-location]')), 'a Metuchen prefill link is still there');
@@ -813,7 +815,7 @@ const checks = [
       assert(r.length === 4, `video links: ${r.length}`);
       assert(r.every((x) => x.target === null && x.rel === null && x.leftover === 0 && /^https:\/\/www\.youtube\.com\/watch\?v=/.test(x.href)), `links: ${JSON.stringify(r)}`);
       const names = ['Play video: Bounce Back Fitness introduction', 'Play video: Client testimonial: Dedication',
-        'Play video: Client testimonial: Hard to Stay Consistent', 'Play video: Client testimonial: Shoulder pain'];
+        'Play video: Client testimonial: Hard to Stay Consistent', 'Play video: Client testimonial: Shoulder Rehab'];
       assert(JSON.stringify(r.map((x) => x.label)) === JSON.stringify(names), `names: ${JSON.stringify(r.map((x) => x.label))}`);
       for (const name of names) {
         const n = await page.getByRole('link', { name, exact: true }).count();
@@ -1476,7 +1478,6 @@ const checks = [
             n: rows.length,
             worst: Math.max(...rows.map((row) => row.querySelector('dd').getBoundingClientRect().right - row.getBoundingClientRect().right)),
             lines: Math.max(...rows.map((row) => row.querySelector('dd').getClientRects().length)),
-            nowrap: rows.every((row) => getComputedStyle(row.querySelector('dd')).whiteSpace === 'nowrap'),
             weight: getComputedStyle(rows[0].querySelector('dd')).fontWeight,
             tabular: getComputedStyle(rows[0].querySelector('dd')).fontVariantNumeric,
             overflow: document.documentElement.scrollWidth - innerWidth,
@@ -1484,7 +1485,7 @@ const checks = [
         });
         assert(r.n === 13, `price rows: ${r.n}`);
         assert(r.worst <= 0.5, `${width}: a price sticks out of its row by ${r.worst}px`);
-        assert(r.lines === 1 && r.nowrap, `${width}: a price wraps`);
+        assert(r.lines === 1, `${width}: a price wraps`);
         assert(r.weight === '700' && /tabular/.test(r.tabular), `${width}: price style ${r.weight} ${r.tabular}`);
         assert(r.overflow <= 0, `${width}: page is ${r.overflow}px wider than the screen`);
       });
@@ -1617,24 +1618,6 @@ const checks = [
       assert(!r.formHidden, 'form hidden');
       assert(r.top >= r.header - 1 && r.top <= r.header + 48, `form top ${r.top}, header bottom ${r.header}`);
       assert(mock.posts.length === 0, `requests: ${mock.posts.length}`);
-    });
-  }],
-
-  ['P3-39 "Message us" after a prefill link: the box the earlier link ticked is cleared, and the sent message has no "Interested in" line', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
-      await page.click('a[data-prefill-interest="Team Training"]');
-      await settle();
-      const before = await page.evaluate(() => document.querySelectorAll('input[type="checkbox"]:checked').length);
-      assert(before === 1, `prefill ticked ${before} boxes, want 1`);
-      await page.click('[data-message-us]');
-      await settle();
-      const after = await page.evaluate(() => document.querySelectorAll('input[type="checkbox"]:checked').length);
-      assert(after === 0, `boxes ticked after "Message us": ${after}`);
-      await fillAll(page);
-      await submit(page);
-      await waitForStatus(page);
-      const message = new URLSearchParams(mock.posts[0].postData()).get(KEYS.message);
-      assert(message === TYPED.message, `message: ${JSON.stringify(message)}`);
     });
   }],
 
@@ -1888,7 +1871,7 @@ const checks = [
     });
   }],
 
-  ['P3-50 About: the studio belief is the lead under the title and above the two columns, in the lead style on the dark surface', async (browser) => {
+  ['P3-50 About: the studio belief is the lead under the title and above "Our Mission", in the lead style on the dark surface', async (browser) => {
     await run(browser, {}, async ({ page }) => {
       const r = await page.evaluate(() => {
         const lead = document.querySelector('#about .about__lead');
@@ -1902,7 +1885,7 @@ const checks = [
         };
       });
       assert(r.afterTitle === 'H2 About Bounce Back Fitness', `after: ${r.afterTitle}`);
-      assert(r.beforeColumns === 'about__columns', `before: ${r.beforeColumns}`);
+      assert(r.beforeColumns === 'about__mission', `before: ${r.beforeColumns}`);
       assert(r.text === 'We believe that you shouldn’t be forced into fitness. It is a celebration of your ability. And an effort to create new strength. That’s our focus.', `text: ${r.text}`);
       assert(r.leadClass, 'not the lead component');
       assert(r.colour === 'rgb(184, 189, 184)' && r.surface === 'rgb(10, 10, 10)', `colour ${r.colour} on ${r.surface}`);
@@ -2001,6 +1984,213 @@ const checks = [
       assert(r.columns === 1, `24px text at 390: ${r.columns} chip columns`);
       assert(r.past <= 1, `24px text at 390: a chip runs ${r.past}px past the form edge`);
     });
+  }],
+
+  ['P3-54 client stories: story 1 quotes "Things that I couldn’t do 10 years ago…"; story 3 is "Shoulder Rehab", attributed to "Client, after rotator cuff surgery", with the same title in its link name, frame title and no-script text', async (browser) => {
+    await run(browser, {}, async ({ page }) => {
+      const r = await page.evaluate(() => [...document.querySelectorAll('.story')].map((s) => ({
+        theme: s.querySelector('.story__theme').textContent,
+        quote: s.querySelector('blockquote p').textContent,
+        who: s.querySelector('.story__quote figcaption').textContent,
+        title: s.querySelector('.yt-lite').getAttribute('data-yt-title'),
+        label: s.querySelector('.yt-lite').getAttribute('aria-label'),
+      })));
+      assert(r.length === 3, `stories: ${r.length}`);
+      assert(r[0].quote === '“Things that I couldn’t do 10 years ago I can do now, and still continue to be challenged every time I come.”', `quote 1: ${r[0].quote}`);
+      assert(r[0].theme === 'Dedication' && r[0].who === 'Client for over 10 years', `story 1: ${r[0].theme} / ${r[0].who}`);
+      assert(r[2].theme === 'Shoulder Rehab' && r[2].who === 'Client, after rotator cuff surgery', `story 3: ${r[2].theme} / ${r[2].who}`);
+      assert(r[2].title === 'Client testimonial: Shoulder Rehab' && r[2].label === 'Play video: Client testimonial: Shoulder Rehab', `story 3 titles: ${r[2].title} / ${r[2].label}`);
+      assert(!(await page.content()).includes('Shoulder pain'), 'the title "Shoulder pain" is still on the page');
+    });
+    await run(browser, { js: false }, async ({ page }) => {
+      const text = await page.evaluate(() => document.querySelectorAll('.yt-lite__no-js')[3].textContent);  // 0 is the hero video
+      assert(text === 'Play video on YouTube: Client testimonial: Shoulder Rehab (opens in a new tab)', `no-JavaScript text: ${text}`);
+    });
+  }],
+
+  ['P3-55 the two trial buttons differ: the 30+ Fit row reads "Ask about 30+ Fit" (its hidden words are "trial week"); only the question row reads "Message us"', async (browser) => {
+    await run(browser, { width: 390, height: 844 }, async ({ page }) => {
+      const r = await page.evaluate(() => [...document.querySelectorAll('.start__row .btn')].map((a) => ({
+        shown: [...a.childNodes].filter((n) => !(n.classList && n.classList.contains('visually-hidden'))).map((n) => n.textContent).join('').trim(),
+        name: a.textContent.replace(/\s+/g, ' ').trim(),
+        prefill: a.getAttribute('data-prefill-interest'),
+        href: a.getAttribute('href'),
+      })));
+      assert(r.length === 3, `buttons: ${r.length}`);
+      assert(r[1].shown === 'Ask about 30+ Fit' && r[1].name === 'Ask about 30+ Fit trial week', `30+ Fit button: ${JSON.stringify(r[1])}`);
+      assert(r[1].prefill === '30+ Fit' && r[1].href === '#contact-form', `30+ Fit button target: ${JSON.stringify(r[1])}`);
+      assert(r[2].shown === 'Message us' && r[2].name === 'Message us' && r[2].prefill === null, `question button: ${JSON.stringify(r[2])}`);
+      assert(r.filter((x) => x.shown === 'Message us').length === 1, 'more than one "Message us" button in the trial section');
+    });
+  }],
+
+  ['P3-55 "Message us" keeps the boxes an earlier link ticked: after a Team Training link it leaves Team Training ticked, and the sent message says so', async (browser) => {
+    await run(browser, {}, async ({ page, mock }) => {
+      await page.click('a[data-prefill-interest="Team Training"]');
+      await settle();
+      await page.click('[data-message-us]');
+      await settle();
+      const ticked = await page.evaluate(() => [...document.querySelectorAll('input[type="checkbox"]:checked')].map((i) => i.value).join());
+      assert(ticked === 'Team Training', `ticked after "Message us": ${ticked}`);
+      await fillAll(page);
+      await submit(page);
+      await waitForStatus(page);
+      const message = new URLSearchParams(mock.posts[0].postData()).get(KEYS.message);
+      assert(message === 'Interested in: Team Training\n\n' + TYPED.message, `message: ${JSON.stringify(message)}`);
+    });
+  }],
+
+  ['P3-56 phone: "Or call (732) 596-7658." in the hero and "Call (732) 596-7658" in the question row are tel links with a 44px hit area; the row reads label, call, Message us', async (browser) => {
+    for (const width of [390, 1440]) {
+      await run(browser, { width, height: 900 }, async ({ page }) => {
+        const r = await page.evaluate(() => {
+          const box = (el) => el.getBoundingClientRect();
+          const hero = document.querySelector('.hero__call');
+          const heroLink = hero.querySelector('a');
+          const row = document.querySelector('.start__row:last-child');
+          const call = row.querySelector('.start__call a');
+          const msg = row.querySelector('.btn');
+          return {
+            heroText: hero.textContent.replace(/\s+/g, ' ').trim(),
+            heroHref: heroLink.getAttribute('href'),
+            heroHit: box(heroLink).height,
+            heroBottom: box(hero).bottom,
+            captionBottom: box(document.querySelector('.hero__caption')).bottom,
+            callText: call.textContent.trim(),
+            callHref: call.getAttribute('href'),
+            callHit: box(call).height,
+            order: [...row.children].map((c) => c.tagName.toLowerCase() + (c.classList.contains('start__call') ? '.call' : '')).join(' '),
+            stacked: box(row.querySelector('dt')).bottom <= box(call).top + 1 && box(call).bottom <= box(msg).top + 1,
+            beside: Math.abs((box(call).top + box(call).bottom) / 2 - (box(msg).top + box(msg).bottom) / 2) < 2,
+          };
+        });
+        assert(r.heroText === 'Or call (732) 596-7658.' && r.heroHref === 'tel:+17325967658' && r.heroHit >= 44, `hero line at ${width}: ${JSON.stringify(r)}`);
+        assert(r.callText === 'Call (732) 596-7658' && r.callHref === 'tel:+17325967658' && r.callHit >= 44, `call link at ${width}: ${JSON.stringify(r)}`);
+        assert(r.order === 'dt dd.call dd', `row order at ${width}: ${r.order}`);
+        assert(width < 1024 ? r.stacked : r.beside, `row layout at ${width}: stacked ${r.stacked}, beside ${r.beside}`);
+        if (width >= 1024) assert(Math.abs(r.heroBottom - r.captionBottom) <= 2, `hero left block ends ${r.heroBottom}, video caption ends ${r.captionBottom}`);
+      });
+    }
+  }],
+
+  ['P3-57 Programs: the studio paragraph is the lead under "Our Programs" and above "All have the focus of:", unchanged; "Your Journey" is gone and About has no column left', async (browser) => {
+    await run(browser, {}, async ({ page }) => {
+      const r = await page.evaluate(() => {
+        const lead = document.querySelector('#programs .programs__lead');
+        return {
+          tag: lead.tagName, lead: lead.classList.contains('lead'),
+          afterTitle: lead.previousElementSibling === document.getElementById('programs-title'),
+          beforeFocus: lead.nextElementSibling === document.querySelector('.programs__focus'),
+          text: lead.textContent,
+          journey: /Your Journey/.test(document.body.textContent),
+          oldColumns: document.querySelectorAll('.about__columns, .about__col').length,
+        };
+      });
+      assert(r.tag === 'P' && r.lead, `lead: ${r.tag}`);
+      assert(r.afterTitle && r.beforeFocus, `order: after title ${r.afterTitle}, before "All have the focus of:" ${r.beforeFocus}`);
+      assert(r.text === 'Whether you’re recovering from an injury, looking to improve your athletic performance, or simply want to move better in daily life, our programs are designed to meet you where you are and take you where you want to be.', `text: ${r.text}`);
+      assert(!r.journey && r.oldColumns === 0, `"Your Journey": ${r.journey}, old columns: ${r.oldColumns}`);
+    });
+  }],
+
+  ['P3-57 About: title, belief lead, "Our Mission" at the text measure, then the three numbers, at 390 and 1440', async (browser) => {
+    for (const width of [390, 1440]) {
+      await run(browser, { width, height: 900 }, async ({ page }) => {
+        const r = await page.evaluate(() => {
+          const sec = document.getElementById('about');
+          const mission = sec.querySelector('.about__mission');
+          const p = mission.querySelector('p');
+          return {
+            kids: [...sec.querySelector('.container').children].map((c) => c.tagName.toLowerCase() + '.' + c.className.split(' ')[0]).join(','),
+            heading: mission.querySelector('h3').textContent,
+            width: p.getBoundingClientRect().width,
+            measure: parseFloat(getComputedStyle(p).maxWidth),
+            belowMission: document.querySelector('.stats').getBoundingClientRect().top >= mission.getBoundingClientRect().bottom,
+          };
+        });
+        assert(r.kids === 'h2.section__title,p.lead,div.about__mission,dl.stats', `${width}: About children ${r.kids}`);
+        assert(r.heading === 'Our Mission', `${width}: heading ${r.heading}`);
+        assert(r.width <= r.measure + 1, `${width}: Our Mission is ${r.width}px, measure ${r.measure}px`);
+        assert(r.belowMission, `${width}: the numbers are not below Our Mission`);
+      });
+    }
+  }],
+
+  ['P3-58 the message hint: under the "Message (required)" label in the hint style; the textarea is described by it, and by its error while the field is invalid', async (browser) => {
+    await run(browser, {}, async ({ page, mock }) => {
+      const r = await page.evaluate(() => {
+        const hint = document.getElementById('contact-message-hint');
+        const ta = document.getElementById('contact-message');
+        return {
+          text: hint.textContent,
+          afterLabel: hint.previousElementSibling.tagName === 'LABEL' && hint.previousElementSibling.htmlFor === 'contact-message',
+          beforeField: hint.nextElementSibling === ta,
+          cls: hint.className,
+          shown: getComputedStyle(hint).display !== 'none',
+          colour: getComputedStyle(hint).color,
+          described: ta.getAttribute('aria-describedby'),
+        };
+      });
+      assert(r.text === 'Tell us what you want help with. If you have an injury or have had surgery, you can mention it here.', `hint: ${r.text}`);
+      assert(r.afterLabel && r.beforeField && r.cls === 'form__hint' && r.shown, `placement: ${JSON.stringify(r)}`);
+      assert(r.colour === 'rgb(75, 85, 99)', `hint colour ${r.colour}`);
+      assert(r.described === 'contact-message-hint', `described before a send: ${r.described}`);
+      await submit(page);
+      await settle();
+      const bad = await page.evaluate(() => ({
+        described: document.getElementById('contact-message').getAttribute('aria-describedby'),
+        error: getComputedStyle(document.getElementById('contact-message-error')).display !== 'none',
+      }));
+      assert(bad.described === 'contact-message-hint contact-message-error' && bad.error, `described when invalid: ${JSON.stringify(bad)}`);
+      await page.fill('#contact-message', 'Hi');
+      await settle();
+      const fixed = await page.evaluate(() => document.getElementById('contact-message').getAttribute('aria-describedby'));
+      assert(fixed === 'contact-message-hint', `described after a fix: ${fixed}`);
+      assert(mock.posts.length === 0, `requests: ${mock.posts.length}`);
+    });
+  }],
+
+  ['P3-59 large text: at 320, 360, 390 and 414 wide with browser text at 16, 24 and 32px, no page scrolls sideways and the Menu button is on screen (home page; 404 at 320 and 390 with 24 and 32px)', async (browser) => {
+    const cases = [];
+    for (const width of [320, 360, 390, 414]) for (const fontSize of [16, 24, 32]) cases.push({ width, fontSize, path: '' });
+    for (const width of [320, 390]) for (const fontSize of [24, 32]) cases.push({ width, fontSize, path: '404.html' });
+    for (const c of cases) {
+      await run(browser, { width: c.width, height: 800, fontSize: c.fontSize, path: c.path }, async ({ page }) => {
+        const label = `${c.path || 'home'} ${c.width}px at ${c.fontSize}px`;
+        const measure = async () => page.evaluate(() => {
+          const menu = document.querySelector('.nav-toggle').getBoundingClientRect();
+          return { sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, left: menu.left, right: menu.right };
+        });
+        const check = (r, what) => {
+          assert(r.sw <= r.cw, `${label} ${what}: page ${r.sw}px wide on a ${r.cw}px screen`);
+          assert(r.left >= 0 && r.right <= r.cw, `${label} ${what}: Menu button ${r.left}-${r.right}`);
+        };
+        check(await measure(), 'page');
+        if (c.path) return;
+        await page.click('.nav-toggle');
+        await page.waitForFunction(() => document.querySelector('.nav-toggle').getAttribute('aria-expanded') === 'true');
+        check(await measure(), 'menu open');
+        await page.click('.nav-toggle');
+        if (c.width !== 320 || c.fontSize !== 32) return;
+        await fillAll(page, { email: 'dana@' });
+        await submit(page);
+        await settle();
+        check(await measure(), 'with messages');
+        await fillAll(page);
+        await submit(page);
+        await waitForStatus(page);
+        check(await measure(), 'after a send');
+      });
+    }
+  }],
+
+  ['P3-61 budgets: css/styles.css under 44,000 bytes; js/main.js under 16,000 bytes and 340 lines', async () => {
+    const root = path.resolve(__dirname, '..');  // this file is tests/form.test.js (.build/tests links to it)
+    const css = fs.statSync(path.join(root, 'css', 'styles.css')).size;
+    const js = fs.readFileSync(path.join(root, 'js', 'main.js'), 'utf8');
+    assert(css < 44000, `css is ${css} bytes`);
+    assert(Buffer.byteLength(js, 'utf8') < 16000, `js is ${Buffer.byteLength(js, 'utf8')} bytes`);
+    assert(js.split('\n').length < 340, `js is ${js.split('\n').length} lines`);
   }],
 
 ];

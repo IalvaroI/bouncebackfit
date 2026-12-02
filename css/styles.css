@@ -84,6 +84,7 @@ body {
   color: var(--fg);
   background: var(--paper);
   -webkit-font-smoothing: antialiased;
+  overflow-wrap: break-word;  /* a word too long for its line breaks, at any text size; inherited by headings and labels */
 }
 
 img { display: block; max-width: 100%; height: auto; }
@@ -715,8 +716,13 @@ button { font: inherit; color: inherit; }
   border-bottom: 1px solid var(--rule);
 }
 
+/* Open: the panel is as tall as its rows. When they are taller than the screen (large text, a short screen)
+   the panel stops at the bottom of the screen and scrolls inside itself. */
 .js .site-nav.is-open {
   display: block;
+  max-height: calc(100vh - var(--header-h));
+  max-height: calc(100dvh - var(--header-h));
+  overflow-y: auto;
 }
 
 @media (min-width: 64rem) {
@@ -898,6 +904,22 @@ button { font: inherit; color: inherit; }
   color: var(--fg-muted);
 }
 
+/* The call line under the trial line: a small muted sentence with a link in the panel's text colour. The link's
+   padding is cancelled by its negative margin, so the line keeps its place and its 44px hit area is still there. */
+.hero__call {
+  max-width: 40ch;
+  margin-top: var(--s-2);
+  font-size: var(--fs-small);
+  color: var(--fg-muted);
+}
+
+.hero__call a {
+  display: inline-block;
+  padding-block: .9rem;
+  margin-block: -.9rem;
+  color: var(--fg);
+}
+
 .hero__caption {
   margin-top: var(--s-3);
   color: var(--fg-muted);
@@ -1062,12 +1084,13 @@ button { font: inherit; color: inherit; }
   flex: 1 1 0;
 }
 
+/* The price keeps one line; only a price wider than the whole row (very large text) wraps inside the row. */
 .prices__row dd {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   margin-left: auto;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 /* Between two programs the next entry's top rule is the only hairline: the last price row drops its own. */
@@ -1135,6 +1158,24 @@ button { font: inherit; color: inherit; }
   padding-inline: var(--s-8);
 }
 
+/* Large text (19rem of text size: 304px at the default 16px, so no screen 320px or wider is affected at 16px): the
+   panel, its buttons and the Send button give up some side room, so a label still fits its button on a 320px screen.
+   The panel's own section drops its side offset to --s-2 (16px at this text size), so the panel is 288px wide at 320px. */
+@media (max-width: 19rem) {
+  .start-section > .container {
+    padding-inline: var(--s-2);
+  }
+
+  .start > * {
+    padding-inline: var(--s-3);
+  }
+
+  .start__row .btn,
+  .form__submit {
+    padding-inline: var(--s-2);
+  }
+}
+
 /* Below 48rem the title scales to fit the panel. */
 .start__duration {
   white-space: nowrap;  /* no break inside 45-minute */
@@ -1175,11 +1216,24 @@ button { font: inherit; color: inherit; }
 /* Below 48rem each button fills the panel, so the rows read as one list. Labels stay on one line. */
 .start__row dd {
   flex: 1 1 100%;
+  min-width: 0;
+}
+
+/* The call link in the question row: a text link as tall as a button, so it sits on the row's own centre line.
+   The number is one piece that never breaks at its hyphen; “Call” moves above it when the panel is narrow. */
+.start__call a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit);
+}
+
+.start__number {
+  white-space: nowrap;  /* the number never breaks at its hyphen; the link's text is one run, so its underline has no gap */
 }
 
 .start__row .btn {
   width: 100%;
-  white-space: nowrap;
+  white-space: normal;  /* one line at the default text size; a longer label wraps rather than pushing past the panel */
 }
 
 @media (min-width: 48rem) {
@@ -1243,6 +1297,7 @@ button { font: inherit; color: inherit; }
 
 .testimonials__list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   row-gap: var(--s-12);
 }
 
@@ -1294,21 +1349,13 @@ button { font: inherit; color: inherit; }
   row-gap: var(--s-12);
 }
 
-.about__col h3 {
-  margin-bottom: var(--s-4);
-}
-
-/* The studio's belief, under the title and above the two columns. */
+/* The studio's belief, under the title and above the mission. */
 .about__lead {
   margin-bottom: var(--s-12);
 }
 
-/* Two equal columns from 48rem, on the 12-column grid. */
-@media (min-width: 48rem) {
-  .about__columns {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--gap);
-  }
+.about__mission h3 {
+  margin-bottom: var(--s-4);
 }
 
 .stats {
@@ -1329,7 +1376,7 @@ button { font: inherit; color: inherit; }
 }
 
 .stats__value {
-  font-size: var(--fs-stat);
+  font-size: min(var(--fs-stat), 22vw);  /* a numeral never wider than the screen allows (only very large text is capped) */
   font-weight: 900;
   font-stretch: 125%;
   line-height: 1;
@@ -1439,15 +1486,16 @@ button { font: inherit; color: inherit; }
   margin-top: var(--s-8);
 }
 
-/* One line at 320px: the padding matches the small buttons (.btn--sm), so the label fits the column. */
+/* One line at 320px: the padding matches the small buttons (.btn--sm), so the label fits the column. The label wraps
+   only when the text is too large for the column. */
 .contact__again {
   padding-inline: var(--s-4);
-  white-space: nowrap;
 }
 
 /* Fields post to the Google Form. Chips are checkbox inputs. */
 .form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);  /* one track the width of the form: a wide child cannot push it sideways */
   gap: var(--s-6);
   scroll-margin-top: var(--s-4);  /* a link that ticks a box scrolls the whole form to here, under the header */
 }
@@ -1483,6 +1531,7 @@ button { font: inherit; color: inherit; }
 
 .field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);  /* the field is as wide as the form, however wide its input's text would be */
   gap: var(--s-2);
 }
 
@@ -1522,15 +1571,31 @@ button { font: inherit; color: inherit; }
   gap: var(--s-2);
 }
 
+/* Large text: the box sits above the label, so the label has the chip's full width and whole words stay on a line. */
 @media (max-width: 18.9375rem) {
   .chips {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chip span {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .chip span::before {
+    margin-inline-end: 0;
+    margin-block-end: var(--s-2);
+  }
+
+  .chip input:checked + span::after {
+    top: calc(var(--s-2) + .5625rem);  /* the box's centre, now at the top of the chip */
   }
 }
 
 /* Label and box fill the grid cell, so chips in a row match height. */
 .chip {
   display: flex;
+  min-width: 0;
   cursor: pointer;
 }
 
@@ -1539,6 +1604,8 @@ button { font: inherit; color: inherit; }
   display: flex;
   flex: 1;
   align-items: center;
+  min-width: 0;
+  overflow-wrap: anywhere;  /* its text is an anonymous flex item: only anywhere lets a long word shrink into the box */
   min-height: var(--hit);
   padding: var(--s-2);  /* snug, so box and longest word fit a half-width cell at 320px */
   border: 1px solid var(--field-border);
@@ -1593,7 +1660,7 @@ button { font: inherit; color: inherit; }
 /* Wide enough for "Send Message", so "Sending…" does not shrink the button. */
 .form__submit {
   justify-self: start;
-  min-width: 13.1em;
+  min-width: min(13.1em, 100%);  /* never wider than the form: at very large text the button grows to fit its label */
 }
 
 /* Small muted text: the format hint under a field label, the note under Send, the live line under Send
@@ -1617,9 +1684,13 @@ button { font: inherit; color: inherit; }
   white-space: nowrap;  /* the example number does not break at its hyphen */
 }
 
+/* An inline-block as wide as its text, so the words and the arrow move down together, as one piece. It wraps its
+   words only when its text is wider than the note. The negative margin cancels the padding: the 44px hit area
+   leaves the line where it was. */
 .form__note a {
-  padding-block: .9rem;  /* 44px+ hit area; line layout unchanged */
-  white-space: nowrap;   /* the words and the arrow stay together; the link moves down as one piece */
+  display: inline-block;
+  padding-block: .9rem;
+  margin-block: -.9rem;
 }
 
 @media (min-width: 64rem) {

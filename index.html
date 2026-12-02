@@ -161,6 +161,7 @@
                 <a class="btn btn--secondary" href="#programs">View Programs</a>
               </div>
               <p class="hero__trial">Complimentary 45-minute trial session at Woodbridge, for Personal Training and Tribe Training Membership.</p>
+              <p class="hero__call">Or call <a href="tel:+17325967658">(732) 596-7658</a>.</p>
             </div>
           </div>
           <figure class="hero__figure">
@@ -207,6 +208,7 @@
         <div class="grid">
           <div class="programs__intro">
             <h2 class="section__title" id="programs-title">Our Programs</h2>
+            <p class="lead programs__lead">Whether you’re recovering from an injury, looking to improve your athletic performance, or simply want to move better in daily life, our programs are designed to meet you where you are and take you where you want to be.</p>
             <p class="programs__focus">All have the focus of:</p>
             <ul class="programs__focus-list">
               <li>Mobility</li>
@@ -298,10 +300,11 @@
             </div>
             <div class="start__row">
               <dt class="label">30+ Fit trial week · $29</dt>
-              <dd><a class="btn btn--secondary btn--sm" href="#contact-form" data-prefill-interest="30+ Fit">Message us<span class="visually-hidden"> about the 30+ Fit trial week</span></a></dd>
+              <dd><a class="btn btn--secondary btn--sm" href="#contact-form" data-prefill-interest="30+ Fit">Ask about 30+ Fit<span class="visually-hidden"> trial week</span></a></dd>
             </div>
             <div class="start__row">
               <dt class="label">A question first?</dt>
+              <dd class="start__call"><a href="tel:+17325967658"><span>Call <span class="start__number">(732) 596-7658</span></span></a></dd>
               <dd><a class="btn btn--secondary btn--sm" href="#contact-form" data-message-us>Message us</a></dd>
             </div>
           </dl>
@@ -326,7 +329,7 @@
               <span class="visually-hidden yt-lite__no-js">Play video on YouTube: Client testimonial: Dedication (opens in a new tab)</span>
             </a>
             <figure class="story__quote">
-              <blockquote><p>“…been able to do things that I couldn’t do 10 years ago I can do now and still continue to be challenged every time I come.”</p></blockquote>
+              <blockquote><p>“Things that I couldn’t do 10 years ago I can do now, and still continue to be challenged every time I come.”</p></blockquote>
               <figcaption class="label">Client for over 10 years</figcaption>
             </figure>
           </li>
@@ -346,18 +349,18 @@
             </figure>
           </li>
           <li class="story">
-            <h3 class="story__theme">Shoulder pain</h3>
-            <a class="yt-lite" href="https://www.youtube.com/watch?v=D14lqSnubfs" target="_blank" rel="noopener" data-yt-id="D14lqSnubfs" data-yt-title="Client testimonial: Shoulder pain">
+            <h3 class="story__theme">Shoulder Rehab</h3>
+            <a class="yt-lite" href="https://www.youtube.com/watch?v=D14lqSnubfs" target="_blank" rel="noopener" data-yt-id="D14lqSnubfs" data-yt-title="Client testimonial: Shoulder Rehab">
               <picture>
                 <source type="image/webp" srcset="assets/img/video-testimonial-3.webp">
                 <img src="assets/img/video-testimonial-3.jpg" alt="" width="960" height="540" loading="lazy" decoding="async">
               </picture>
               <span class="yt-lite__play" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8 5v14l11-7z"/></svg></span>
-              <span class="visually-hidden yt-lite__no-js">Play video on YouTube: Client testimonial: Shoulder pain (opens in a new tab)</span>
+              <span class="visually-hidden yt-lite__no-js">Play video on YouTube: Client testimonial: Shoulder Rehab (opens in a new tab)</span>
             </a>
             <figure class="story__quote">
               <blockquote><p>“I’m moving my arm and there’s no pain at night anymore, which to me is the biggest plus.”</p></blockquote>
-              <figcaption class="label">Client</figcaption>
+              <figcaption class="label">Client, after rotator cuff surgery</figcaption>
             </figure>
           </li>
         </ul>
@@ -368,15 +371,9 @@
       <div class="container">
         <h2 class="section__title" id="about-title">About Bounce&nbsp;Back Fitness</h2>
         <p class="lead about__lead">We believe that you shouldn’t be forced into fitness. It is a celebration of your ability. And an effort to create new strength. That’s our focus.</p>
-        <div class="about__columns">
-          <div class="about__col">
-            <h3>Our Mission</h3>
-            <p>We specialize in helping people recover from injuries, improve movement quality, and build functional strength. Our evidence-based approach combines corrective exercise, functional training, and personalized coaching to help you bounce back stronger.</p>
-          </div>
-          <div class="about__col">
-            <h3>Your Journey</h3>
-            <p>Whether you’re recovering from an injury, looking to improve your athletic performance, or simply want to move better in daily life, our programs are designed to meet you where you are and take you where you want to be.</p>
-          </div>
+        <div class="about__mission">
+          <h3>Our Mission</h3>
+          <p>We specialize in helping people recover from injuries, improve movement quality, and build functional strength. Our evidence-based approach combines corrective exercise, functional training, and personalized coaching to help you bounce back stronger.</p>
         </div>
         <dl class="stats">
           <div class="stats__item">
@@ -485,7 +482,8 @@
 
               <div class="field">
                 <label class="label" for="contact-message">Message <span aria-hidden="true">(required)</span></label>
-                <textarea id="contact-message" name="entry.551424707" rows="5" required></textarea>
+                <p class="form__hint" id="contact-message-hint">Tell us what you want help with. If you have an injury or have had surgery, you can mention it here.</p>
+                <textarea id="contact-message" name="entry.551424707" rows="5" required aria-describedby="contact-message-hint"></textarea>
                 <p class="form__error" id="contact-message-error" hidden>Enter a message.</p>
               </div>
 

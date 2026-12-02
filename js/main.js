@@ -155,7 +155,9 @@
       ctrl.classList.toggle('is-invalid', bad);
       ctrl.setAttribute('aria-invalid', bad);
       // The phone hint stays described, except once a wrong number is typed: the error then repeats it.
+      // The message hint is always described; its error is added while the field is invalid.
       var ids = bad ? [msg.id] : [];
+      if (ctrl === message) ids.unshift('contact-message-hint');
       if (ctrl === phone && !(bad && ctrl.value.trim())) ids.unshift('contact-phone-hint');
       ctrl.setAttribute('aria-describedby', ids.join(' ') || msg.id);
       msg.hidden = !bad;
@@ -277,7 +279,6 @@
     document.querySelectorAll('[data-message-us]').forEach(function (link) {
       link.addEventListener('click', function () {
         if (form.hidden) again.click();  // shows the form and clears the last message, as Send another message does
-        form.querySelectorAll('input[type="checkbox"]').forEach(function (box) { box.checked = false; });  // no box stays ticked from an earlier link
         form.focus({ preventScroll: true });
         form.scrollIntoView({ block: 'start' });  // under the header, by the form's scroll margin
       });
