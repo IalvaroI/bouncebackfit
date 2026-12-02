@@ -128,7 +128,189 @@
   </header>
 
   <main id="main">
-    <!-- sections go here -->
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <picture class="hero__media">
+        <source type="image/webp" srcset="assets/img/hero-768.webp 768w, assets/img/hero-1280.webp 1280w, assets/img/hero-1920.webp 1920w" sizes="100vw">
+        <img src="assets/img/hero-1280.jpg" srcset="assets/img/hero-768.jpg 768w, assets/img/hero-1280.jpg 1280w, assets/img/hero-1920.jpg 1920w" sizes="100vw" alt="" width="1920" height="1080" fetchpriority="high">
+      </picture>
+      <div class="hero__scrim" aria-hidden="true"></div>
+      <div class="container">
+        <div class="grid hero__grid">
+          <p class="label hero__label">Corrective &amp; Functional Training · Woodbridge &amp; Metuchen, NJ</p>
+          <h1 class="hero__title" id="hero-title">
+            <span class="hero__line">Bounce Back</span>
+            <span class="hero__line hero__line--accent">Fitness</span>
+          </h1>
+          <div class="hero__text">
+            <p class="lead hero__lead">Helping you recover from injuries, improve movement, and build lasting strength.</p>
+            <div class="hero__actions">
+              <a class="btn btn--primary" href="#contact">Get Started</a>
+              <a class="btn btn--secondary" href="#programs">View Programs</a>
+            </div>
+          </div>
+          <figure class="hero__figure">
+            <a class="yt-lite" href="https://www.youtube.com/watch?v=-pO-F1VwsDo" data-yt-id="-pO-F1VwsDo" data-yt-title="Bounce Back Fitness introduction">
+              <picture>
+                <source type="image/webp" srcset="assets/img/video-intro.webp">
+                <img src="assets/img/video-intro.jpg" alt="" width="1280" height="720" decoding="async">
+              </picture>
+              <span class="yt-lite__play" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8 5v14l11-7z"/></svg></span>
+              <span class="visually-hidden">Play video: Bounce Back Fitness introduction</span>
+            </a>
+            <figcaption class="label hero__caption">Bounce Back Fitness introduction</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="programs" aria-labelledby="programs-title">
+      <div class="container">
+        <div class="grid">
+          <div class="programs__intro">
+            <h2 class="section__title" id="programs-title">Our Programs</h2>
+            <p class="programs__focus">All have the focus of:</p>
+            <ul class="programs__focus-list">
+              <li>Mobility</li>
+              <li>Posture</li>
+              <li>Pain-free Movement</li>
+              <li>Proper Form &amp; Technique</li>
+              <li>“Round Strength” – top tier Strength &amp; Balance</li>
+              <li>Safety</li>
+            </ul>
+          </div>
+          <ol class="programs__list">
+            <li class="programs__item">
+              <span class="programs__num" aria-hidden="true">01</span>
+              <h3>Personal Training</h3>
+              <p>The First-Class Experience: It’s All About YOU! Throughout the entire session, the trainer focuses solely on you, ensuring you receive their complete attention.</p>
+            </li>
+            <li class="programs__item">
+              <span class="programs__num" aria-hidden="true">02</span>
+              <h3>Tribe Training Membership</h3>
+              <!-- TODO(owner): confirm the launch status of Tribe Training Membership. "Coming July 2025!" is copied from the live site and is out of date. -->
+              <p class="label">Coming July 2025!</p>
+              <p>Experience the energy in the room! This session includes up to five other clients, all receiving inspiration and support from your trainer. Your workout remains tailored to your individual goals and current fitness level.</p>
+            </li>
+            <li class="programs__item">
+              <span class="programs__num" aria-hidden="true">03</span>
+              <h3>Team Training</h3>
+              <p>Athlete-focused training designed for the entire team to develop new skills and refine techniques at the highest level of performance.</p>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--dark" id="about" aria-labelledby="about-title">
+      <div class="container">
+        <h2 class="section__title" id="about-title">About Bounce Back Fitness</h2>
+        <div class="about__columns">
+          <div class="about__col">
+            <h3>Our Mission</h3>
+            <p>We specialize in helping people recover from injuries, improve movement quality, and build functional strength. Our evidence-based approach combines corrective exercise, functional training, and personalized coaching to help you bounce back stronger.</p>
+          </div>
+          <div class="about__col">
+            <h3>Your Journey</h3>
+            <p>Whether you’re recovering from an injury, looking to improve your athletic performance, or simply want to move better in daily life, our programs are designed to meet you where you are and take you where you want to be.</p>
+          </div>
+        </div>
+        <dl class="stats">
+          <div class="stats__item">
+            <dt class="stats__value">500+</dt>
+            <dd class="label">Clients Helped</dd>
+          </div>
+          <div class="stats__item">
+            <dt class="stats__value">10+</dt>
+            <dd class="label">Years Experience</dd>
+          </div>
+          <div class="stats__item">
+            <dt class="stats__value">2</dt>
+            <dd class="label">Locations</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="section section--alt" id="testimonials" aria-labelledby="testimonials-title">
+      <div class="container">
+        <h2 class="section__title" id="testimonials-title">Client Testimonials</h2>
+        <p class="lead testimonials__lead">Hear from our clients about their transformation journeys</p>
+        <ul class="testimonials__list">
+          <li>
+            <a class="yt-lite" href="https://www.youtube.com/watch?v=WAjNaz-IS5Y" data-yt-id="WAjNaz-IS5Y" data-yt-title="Client testimonial 1">
+              <picture>
+                <source type="image/webp" srcset="assets/img/video-testimonial-1.webp">
+                <img src="assets/img/video-testimonial-1.jpg" alt="" width="960" height="540" loading="lazy" decoding="async">
+              </picture>
+              <span class="yt-lite__play" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8 5v14l11-7z"/></svg></span>
+              <span class="visually-hidden">Play video: Client testimonial 1</span>
+            </a>
+          </li>
+          <li>
+            <a class="yt-lite" href="https://www.youtube.com/watch?v=s1Z6pCEOvzY" data-yt-id="s1Z6pCEOvzY" data-yt-title="Client testimonial 2">
+              <picture>
+                <source type="image/webp" srcset="assets/img/video-testimonial-2.webp">
+                <img src="assets/img/video-testimonial-2.jpg" alt="" width="960" height="540" loading="lazy" decoding="async">
+              </picture>
+              <span class="yt-lite__play" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8 5v14l11-7z"/></svg></span>
+              <span class="visually-hidden">Play video: Client testimonial 2</span>
+            </a>
+          </li>
+          <li>
+            <a class="yt-lite" href="https://www.youtube.com/watch?v=D14lqSnubfs" data-yt-id="D14lqSnubfs" data-yt-title="Client testimonial 3">
+              <picture>
+                <source type="image/webp" srcset="assets/img/video-testimonial-3.webp">
+                <img src="assets/img/video-testimonial-3.jpg" alt="" width="960" height="540" loading="lazy" decoding="async">
+              </picture>
+              <span class="yt-lite__play" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8 5v14l11-7z"/></svg></span>
+              <span class="visually-hidden">Play video: Client testimonial 3</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="contact" aria-labelledby="contact-title">
+      <div class="container">
+        <div class="grid">
+          <div class="contact__intro">
+            <h2 class="section__title" id="contact-title">Contact Bounce Back Fitness</h2>
+            <p class="lead">Ready to start your fitness journey? Ask about memberships, training plans, or a free consultation.</p>
+            <dl class="contact__details">
+              <div class="contact__row">
+                <dt class="label">Email</dt>
+                <dd><a href="mailto:Bounce.Back.Fit.NJ@gmail.com">Bounce.Back.Fit.NJ@gmail.com</a></dd>
+              </div>
+              <div class="contact__row">
+                <dt class="label">Book online</dt>
+                <dd><a class="btn btn--secondary btn--sm" href="https://book.squareup.com/appointments/djulcbvblq3mzy/location/4SBNWX3643KXJ/services" target="_blank" rel="noopener">Book a Session<svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg><span class="visually-hidden"> (opens in a new tab)</span></a></dd>
+              </div>
+              <div class="contact__row">
+                <dt class="label">Woodbridge, NJ</dt>
+                <dd>
+                  <address>94 Green St, Woodbridge, NJ 07095</address>
+                  <a class="contact__directions" href="https://www.google.com/maps/dir/?api=1&amp;destination=94%20Green%20St%2C%20Woodbridge%2C%20NJ%2007095" target="_blank" rel="noopener">Directions<svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg><span class="visually-hidden"> (opens in a new tab)</span></a>
+                </dd>
+              </div>
+              <div class="contact__row">
+                <dt class="label">Metuchen, NJ</dt>
+                <dd>
+                  <address>215 Durham Ave, Metuchen, NJ 08840</address>
+                  <a class="contact__directions" href="https://www.google.com/maps/dir/?api=1&amp;destination=215%20Durham%20Ave%2C%20Metuchen%2C%20NJ%2008840" target="_blank" rel="noopener">Directions<svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg><span class="visually-hidden"> (opens in a new tab)</span></a>
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="contact__form">
+            <div class="contact__frame">
+              <iframe src="https://docs.google.com/forms/d/e/1FAIpQLSfYNRjC6H5EDgg_xbiiTv475G62DnCZYwsOBzl3vP2gJT2CQQ/viewform?embedded=true&amp;hl=en" title="Contact Bounce Back Fitness" loading="lazy"></iframe>
+            </div>
+            <p class="contact__fallback">Form not loading? <a href="https://docs.google.com/forms/d/e/1FAIpQLSfYNRjC6H5EDgg_xbiiTv475G62DnCZYwsOBzl3vP2gJT2CQQ/viewform?hl=en" target="_blank" rel="noopener">Open it in a new tab<svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg><span class="visually-hidden"> (opens in a new tab)</span></a></p>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">

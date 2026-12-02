@@ -560,6 +560,326 @@ button { font: inherit; color: inherit; }
 
 /* === SECTIONS (page order) === */
 
+/* ---------- Hero ---------- */
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: min(46rem, 100svh - var(--header-h));
+  padding-block: var(--s-24) var(--s-12);
+  scroll-margin-top: var(--header-h);
+}
+
+.hero__media {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+
+.hero__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hero__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgb(10 10 10 / .75);
+}
+
+@media (min-width: 64rem) {
+  .hero__scrim {
+    background: linear-gradient(90deg, rgb(10 10 10 / .9), rgb(10 10 10 / .6));
+  }
+}
+
+.hero__label {
+  max-width: none;
+  margin-bottom: var(--s-6);
+}
+
+.hero__figure {
+  margin-top: var(--s-12);
+}
+
+/* Stretch and tracking are reduced from the h1 token so each word fits on one line at 320px (the
+   token size leaves no room at 125%). "Bounce Back" then spans the container width. */
+.hero__title {
+  margin-bottom: var(--s-6);
+  font-stretch: 118%;
+  letter-spacing: -.03em;
+}
+
+.hero__line {
+  display: block;
+  white-space: nowrap;
+}
+
+.hero__line--accent {
+  color: var(--green);
+}
+
+.hero__lead {
+  margin-bottom: var(--s-8);
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+
+.hero__caption {
+  margin-top: var(--s-3);
+  color: var(--fg-muted);
+}
+
+/* From 64rem the headline spans the container; lead and actions (columns 1–7) and the video (columns 8–12) share the row below, bottom-aligned. */
+@media (min-width: 64rem) {
+  .hero__grid {
+    align-items: end;
+  }
+
+  .hero__label,
+  .hero__title {
+    grid-column: 1 / -1;
+  }
+
+  .hero__title {
+    margin-bottom: var(--s-12);
+  }
+
+  .hero__text {
+    grid-column: 1 / 8;
+    grid-row: 3;
+  }
+
+  .hero__figure {
+    grid-column: 8 / 13;
+    grid-row: 3;
+    margin-top: 0;
+  }
+}
+
+/* ---------- Programs ---------- */
+
+.programs__focus {
+  margin-bottom: var(--s-4);
+  font-weight: 700;
+}
+
+.programs__focus-list {
+  border-bottom: 1px solid var(--rule-c);
+}
+
+.programs__focus-list li {
+  padding-block: var(--s-3);
+  border-top: 1px solid var(--rule-c);
+}
+
+.programs__list {
+  margin-top: var(--s-16);
+  border-bottom: 1px solid var(--rule-c);
+}
+
+.programs__item {
+  padding-block: var(--s-8);
+  border-top: 1px solid var(--rule-c);
+}
+
+.programs__num {
+  display: block;
+  margin-bottom: var(--s-4);
+  font-size: 2.25rem;
+  font-weight: 900;
+  font-stretch: 125%;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-muted);
+}
+
+.programs__item h3 {
+  margin-bottom: var(--s-3);
+}
+
+@media (min-width: 64rem) {
+  .programs__intro {
+    grid-column: 1 / 6;
+  }
+
+  .programs__list {
+    grid-column: 7 / 13;
+    margin-top: 0;
+  }
+}
+
+/* ---------- About ---------- */
+
+.about__columns {
+  display: grid;
+  row-gap: var(--s-12);
+}
+
+.about__col h3 {
+  margin-bottom: var(--s-4);
+}
+
+/* Two equal columns from 48rem: their edges sit on the 12-column grid (1–6 / 7–12). */
+@media (min-width: 48rem) {
+  .about__columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--gap);
+  }
+}
+
+.stats {
+  margin-top: var(--s-16);
+  border-top: 1px solid var(--rule-c);
+}
+
+.stats__item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-4);
+  padding-block: var(--s-6);
+  border-bottom: 1px solid var(--rule-c);
+}
+
+.stats__value {
+  font-size: var(--fs-stat);
+  font-weight: 900;
+  font-stretch: 125%;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.01em;
+}
+
+/* Three equal columns from 48rem, divided by vertical rules. */
+@media (min-width: 48rem) {
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--gap);
+  }
+
+  .stats__item {
+    display: block;
+    padding-block: var(--s-8) 0;
+    border-bottom: 0;
+  }
+
+  .stats__item + .stats__item {
+    padding-inline-start: var(--s-6);
+    border-inline-start: 1px solid var(--rule-c);
+  }
+
+  .stats__value {
+    display: block;
+  }
+
+  .stats__item .label {
+    display: block;
+    margin-top: var(--s-3);
+  }
+}
+
+/* ---------- Testimonials ---------- */
+
+.testimonials__lead {
+  margin-bottom: var(--s-12);
+}
+
+.testimonials__list {
+  display: grid;
+  row-gap: var(--s-8);
+}
+
+@media (min-width: 48rem) {
+  .testimonials__list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--gap);
+  }
+}
+
+/* ---------- Contact ---------- */
+
+.contact__intro .lead {
+  margin-bottom: var(--s-8);
+}
+
+.contact__details {
+  border-top: 1px solid var(--rule-c);
+}
+
+.contact__row {
+  padding-block: var(--s-4);
+  border-bottom: 1px solid var(--rule-c);
+}
+
+.contact__row dt {
+  margin-bottom: var(--s-2);
+}
+
+.contact__row dd {
+  min-width: 0;
+}
+
+.contact__directions {
+  display: inline-block;
+  margin-top: var(--s-2);
+}
+
+.contact__form {
+  margin-top: var(--s-12);
+}
+
+.contact__frame {
+  overflow: hidden;
+  border: 1px solid var(--rule-c);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+/* Heights measured from the form itself (the largest scroll height at each frame width, plus 40px). */
+.contact__frame iframe {
+  width: 100%;
+  height: 1032px;
+}
+
+.contact__fallback {
+  margin-top: var(--s-4);
+  font-size: var(--fs-small);
+}
+
+@media (min-width: 48rem) {
+  .contact__frame iframe {
+    height: 970px;
+  }
+
+}
+
+@media (min-width: 64rem) {
+  .contact__intro {
+    grid-column: 1 / 6;
+  }
+
+  .contact__form {
+    grid-column: 7 / 13;
+    margin-top: 0;
+  }
+
+  .contact__frame iframe {
+    height: 1012px;
+  }
+}
+
 /* ---------- Footer ---------- */
 
 .site-footer {
