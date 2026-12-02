@@ -1800,17 +1800,17 @@ const checks = [
     });
   }],
 
-  ['P3-47 30+ Fit: "Trial week · promotion" is the first price row at $29; one muted line says the usual trial is one complimentary class; "Ask about the 30+ Fit trial week" ends the entry, ticks 30+ Fit and moves focus to that box', async (browser) => {
+  ['P3-47 30+ Fit: "Trial week · promotion" is the first price row at $29; two muted lines say it is a monthly subscription at both studios and what the usual trial is; "Ask about the 30+ Fit trial week" ends the entry, ticks 30+ Fit and moves focus to that box', async (browser) => {
     await run(browser, {}, async ({ page, mock }) => {
       const r = await page.evaluate(() => {
         const item = [...document.querySelectorAll('.programs__item')].find((li) => li.querySelector('h3').textContent === '30+ Fit');
-        const usual = item.querySelector('.programs__usual');
+        const notes = [...item.querySelectorAll('.programs__note')];
         const a = item.querySelector('a[data-prefill-interest="30+ Fit"]');
         const row = item.querySelector('.prices__row');
         return {
           first: row.querySelector('dt').textContent + ' | ' + row.querySelector('dd').textContent,
-          usual: usual && usual.textContent,
-          usualColor: usual && getComputedStyle(usual).color,
+          notes: notes.map((n) => n.textContent),
+          noteColors: notes.map((n) => getComputedStyle(n).color),
           last: item.lastElementChild.className,
           text: a && a.textContent.trim(),
           href: a && a.getAttribute('href'),
@@ -1818,8 +1818,8 @@ const checks = [
         };
       });
       assert(r.first === 'Trial week · promotion | $29', `first row: ${r.first}`);
-      assert(r.usual === 'The usual trial is one complimentary class.', `muted line: ${r.usual}`);
-      assert(r.usualColor === 'rgb(75, 85, 99)', `muted line colour: ${r.usualColor}`);
+      assert(r.notes.join(' | ') === 'A monthly subscription, with classes at both studios. | The usual trial is one complimentary class.', `muted lines: ${r.notes.join(' | ')}`);
+      assert(r.noteColors.every((c) => c === 'rgb(75, 85, 99)'), `muted line colours: ${r.noteColors}`);
       assert(r.last === 'programs__ask', `last child of the entry: ${r.last}`);
       assert(r.text === 'Ask about the 30+ Fit trial week' && r.href === '#contact', `link: ${r.text} ${r.href}`);
       assert(r.height >= 44, `hit height: ${r.height}`);

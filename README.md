@@ -93,7 +93,7 @@ On the page now, taken from the old site or inferred, and not yet confirmed:
 - The program names differ between the owner's price list and the booking page. The page uses "Personal Training" and "Tribe Training Membership" (the booking page's names); the price list says "Private Training Sessions" and "Tribe Training Sessions".
 - Tribe is "2 to 5 people" on the price list. The old site said "up to five other clients"; that wording is gone.
 - The trial is for Personal Training and Tribe Training Membership. Does it also cover 30+ Fit and Ramp-up Sessions? The page does not say.
-- 30+ Fit: where and when it runs is not stated. Its label says "6 people max", from the owner's message.
+- 30+ Fit runs at both studios (the owner's answer). When the classes are, and how many the trial week includes, is not stated.
 - "GOATA" (Team Training) is not explained anywhere.
 - The 30+ Fit description came from a chat message and may need the owner's polish.
 - The phone number and hours appear once in the visible contact details, and for each studio in the structured data. Does one phone number and one set of hours serve both studios?
@@ -102,12 +102,11 @@ On the page now, taken from the old site or inferred, and not yet confirmed:
 - In the structured data only, copied from the old site: payment by cash and credit card.
 - "Evidence-based approach", "Round Strength" and "top tier" are not explained anywhere on the page.
 - The Contact paragraph offers "a free consultation". Is that the 45-minute trial?
-- The 30+ Fit trial week was written by the owner as "a free week of class for $29", and the page shows it as a trial week for $29, to be confirmed. The owner gave no end date for the promotion and no number of classes in the week.
+- The 30+ Fit trial week for $29 is a promotion with no end date yet. When it ends, remove its row in the 30+ Fit prices, its row in the trial section, and the "Ask about the 30+ Fit trial week" link.
 - The trial week is asked for by message because the booking page does not list it.
 
 Not on the page, and asked for most often in usability walkthroughs:
 
-- The amount and timing of the no-show or last-minute cancellation charge. The page says only that "a charge may be required in the future".
 - Whether the 24-hour cancellation rule also covers subscriptions.
 - Which programs run at Metuchen.
 - Parking at each studio.

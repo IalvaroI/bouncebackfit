@@ -996,9 +996,9 @@ button { font: inherit; color: inherit; }
   padding-block: .9rem;
 }
 
-/* The one muted line under a price list: what the usual trial is. Its type and spacing come from the small note
-   style further down, shared with .contact__note. */
-.programs__usual {
+/* The muted lines under a price list (how 30+ Fit is paid and where, what its usual trial is). Their type and
+   spacing come from the small note style further down, shared with .contact__note. */
+.programs__note {
   color: var(--fg-muted);
 }
 
@@ -1552,19 +1552,19 @@ button { font: inherit; color: inherit; }
 }
 
 /* Small muted text: the format hint under a field label, the note under Send, the live line under Send
-   (the sending notes and the list of fields to check), the note under a studio address, and the muted line
+   (the sending notes and the list of fields to check), the note under a studio address, and the muted lines
    under a price list. */
 .form__hint,
 .form__note,
 .form__wait,
 .contact__note,
-.programs__usual {
+.programs__note {
   font-size: var(--fs-small);
   color: var(--fg-muted);
 }
 
 .contact__note,
-.programs__usual {
+.programs__note {
   margin-top: var(--s-2);
 }
 
