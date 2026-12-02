@@ -277,6 +277,7 @@
     document.querySelectorAll('[data-message-us]').forEach(function (link) {
       link.addEventListener('click', function () {
         if (form.hidden) again.click();  // shows the form and clears the last message, as Send another message does
+        form.querySelectorAll('input[type="checkbox"]').forEach(function (box) { box.checked = false; });  // no box stays ticked from an earlier link
         form.focus({ preventScroll: true });
         form.scrollIntoView({ block: 'start' });  // under the header, by the form's scroll margin
       });

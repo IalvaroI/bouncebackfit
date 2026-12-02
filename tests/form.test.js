@@ -33,6 +33,10 @@ async function run(browser, opts, body) {
     await ctx.route((url) => !/^(localhost|127\.0\.0\.1)$/.test(url.hostname), (route) => { stray.push(route.request().url()); route.abort(); });
     const page = await ctx.newPage();
     page.setDefaultTimeout(5000);
+    if (opts.fontSize) {  // the browser's default text size in px, as ux.js sets it (large text checks below)
+      const cdp = await ctx.newCDPSession(page);
+      await cdp.send('Page.setFontSizes', { fontSizes: { standard: opts.fontSize, fixed: Math.round(opts.fontSize * 13 / 16) } });
+    }
     const mock = { mode: 'ok', delay: 0, posts: [] };
     await page.route('**/formResponse', async (route) => {
       mock.posts.push(route.request());
@@ -578,9 +582,9 @@ const checks = [
     });
   }],
 
-  ['"Book a Trial Session" in the header, hero and footer is an in-page link to #start, with no new tab (404 page too)', async (browser) => {
+  ['"Book a Trial Session" in the header, hero and footer is an in-page link to #start, with no new tab (404 page too; the menu copy of it is checked with the large text checks)', async (browser) => {
     await run(browser, {}, async ({ page }) => {
-      const r = await page.evaluate(() => [...document.querySelectorAll('a')].filter((a) => /Trial Session/.test(a.textContent)).map((a) => ({
+      const r = await page.evaluate(() => [...document.querySelectorAll('a')].filter((a) => /Trial Session/.test(a.textContent) && !a.closest('.site-nav')).map((a) => ({
         where: (a.closest('.hero, .site-header, .site-footer') || { className: 'other' }).className.split(' ')[0],
         href: a.getAttribute('href'),
         target: a.getAttribute('target'),
@@ -589,7 +593,7 @@ const checks = [
       assert(r.map((x) => x.where).sort().join() === 'hero,site-footer,site-header', `places: ${r.map((x) => x.where)}`);
       assert(r.every((x) => x.href === '#start' && x.target === null), `links: ${JSON.stringify(r)}`);
       await page.goto(BASE + '404.html', { waitUntil: 'load' });
-      const hrefs = await page.evaluate(() => [...document.querySelectorAll('a')].filter((a) => /Trial Session/.test(a.textContent)).map((a) => a.getAttribute('href')));
+      const hrefs = await page.evaluate(() => [...document.querySelectorAll('a')].filter((a) => /Trial Session/.test(a.textContent) && !a.closest('.site-nav')).map((a) => a.getAttribute('href')));
       assert(hrefs.length === 2 && hrefs.every((h) => h === '/#start'), `404 links: ${hrefs}`);
     });
   }],
@@ -809,7 +813,7 @@ const checks = [
       assert(r.length === 4, `video links: ${r.length}`);
       assert(r.every((x) => x.target === null && x.rel === null && x.leftover === 0 && /^https:\/\/www\.youtube\.com\/watch\?v=/.test(x.href)), `links: ${JSON.stringify(r)}`);
       const names = ['Play video: Bounce Back Fitness introduction', 'Play video: Client testimonial: Dedication',
-        'Play video: Client testimonial: Hard to Stay Consistent', 'Play video: Client testimonial: Shoulder Rehab'];
+        'Play video: Client testimonial: Hard to Stay Consistent', 'Play video: Client testimonial: Shoulder pain'];
       assert(JSON.stringify(r.map((x) => x.label)) === JSON.stringify(names), `names: ${JSON.stringify(r.map((x) => x.label))}`);
       for (const name of names) {
         const n = await page.getByRole('link', { name, exact: true }).count();
@@ -1616,6 +1620,24 @@ const checks = [
     });
   }],
 
+  ['P3-39 "Message us" after a prefill link: the box the earlier link ticked is cleared, and the sent message has no "Interested in" line', async (browser) => {
+    await run(browser, {}, async ({ page, mock }) => {
+      await page.click('a[data-prefill-interest="Team Training"]');
+      await settle();
+      const before = await page.evaluate(() => document.querySelectorAll('input[type="checkbox"]:checked').length);
+      assert(before === 1, `prefill ticked ${before} boxes, want 1`);
+      await page.click('[data-message-us]');
+      await settle();
+      const after = await page.evaluate(() => document.querySelectorAll('input[type="checkbox"]:checked').length);
+      assert(after === 0, `boxes ticked after "Message us": ${after}`);
+      await fillAll(page);
+      await submit(page);
+      await waitForStatus(page);
+      const message = new URLSearchParams(mock.posts[0].postData()).get(KEYS.message);
+      assert(message === TYPED.message, `message: ${JSON.stringify(message)}`);
+    });
+  }],
+
   ['P3-39 "Message us" after a send: the form comes back empty of message and boxes, takes focus, and starts under the header', async (browser) => {
     await run(browser, {}, async ({ page, mock }) => {
       await fillAll(page);
@@ -1930,6 +1952,54 @@ const checks = [
       assert(JSON.stringify(notFound.headerLinks) === JSON.stringify(home.headerLinks), `header links: ${notFound.headerLinks} vs ${home.headerLinks}`);
       assert(JSON.stringify(notFound.footer) === JSON.stringify(home.footer), `footer text: "${notFound.footer}" vs "${home.footer}"`);
       assert(JSON.stringify(notFound.footerLinks) === JSON.stringify(home.footerLinks), `footer links: ${notFound.footerLinks} vs ${home.footerLinks}`);
+    });
+  }],
+
+  ['large text: below 17rem of text size the header button leaves the row, and its copy is the last item of the menu; at the default size the copy stays hidden and the button stays; Menu stays inside the gutter', async (browser) => {
+    for (const [width, fontSize] of [[390, 16], [320, 24], [390, 24], [320, 32]]) {
+      await run(browser, { width, height: 800, fontSize }, async ({ page }) => {
+        const large = fontSize > 16;
+        const before = await page.evaluate(() => ({
+          cta: getComputedStyle(document.querySelector('.site-header__cta')).display,
+          copy: getComputedStyle(document.querySelector('.site-nav__cta')).display,
+        }));
+        assert(large ? before.cta === 'none' : before.cta !== 'none', `header button display ${before.cta} at ${width}/${fontSize}px`);
+        assert(large ? before.copy !== 'none' : before.copy === 'none', `menu copy display ${before.copy} at ${width}/${fontSize}px`);
+        if (!large) return;
+        await page.click('.nav-toggle');
+        await page.waitForFunction(() => document.querySelector('.nav-toggle').getAttribute('aria-expanded') === 'true');
+        const r = await page.evaluate(() => {
+          const a = document.querySelector('.site-nav__cta a');
+          const b = a.getBoundingClientRect(), t = document.querySelector('.nav-toggle').getBoundingClientRect();
+          return {
+            text: a.textContent.trim().replace(/\s+/g, ' '), href: a.getAttribute('href'), last: document.querySelector('.site-nav__list li:last-child').classList.contains('site-nav__cta'),
+            height: b.height, left: b.left, right: b.right, toggleRight: t.right,
+          };
+        });
+        assert(r.text === 'Book a Trial Session' && r.href === '#start' && r.last, `menu copy: "${r.text}" ${r.href} last=${r.last}`);
+        assert(r.height >= 44, `menu copy ${r.height}px tall at ${width}/${fontSize}px`);
+        assert(r.left >= 0 && r.right <= width, `menu copy ${r.left}..${r.right} at ${width}/${fontSize}px`);
+        assert(r.toggleRight <= width - 8, `Menu button ends at ${r.toggleRight} at ${width}/${fontSize}px (limit ${width - 8})`);
+      });
+    }
+  }],
+
+  ['large text: interest chips two to a row at the default size; one to a row below 19rem of text size, and at 390 with 24px text no chip runs past the form edge', async (browser) => {
+    const chips = (page) => page.evaluate(() => {
+      const boxes = [...document.querySelectorAll('label.chip')].map((l) => l.getBoundingClientRect());
+      const form = document.querySelector('form.form').getBoundingClientRect();
+      return { columns: new Set(boxes.map((b) => Math.round(b.left))).size, past: Math.max(...boxes.map((b) => b.right)) - form.right };
+    });
+    for (const width of [320, 390]) {
+      await run(browser, { width, height: 844 }, async ({ page }) => {
+        const r = await chips(page);
+        assert(r.columns === 2, `default size at ${width}: ${r.columns} chip columns`);
+      });
+    }
+    await run(browser, { width: 390, height: 844, fontSize: 24 }, async ({ page }) => {
+      const r = await chips(page);
+      assert(r.columns === 1, `24px text at 390: ${r.columns} chip columns`);
+      assert(r.past <= 1, `24px text at 390: a chip runs ${r.past}px past the form edge`);
     });
   }],
 

@@ -574,6 +574,28 @@ button { font: inherit; color: inherit; }
   white-space: nowrap;
 }
 
+/* Below 30rem the header row must fit beside the Menu button. The logo is capped by the screen width (13vw: still
+   2.5rem tall at 320px and at the default text size). Only when the text is larger does the label wrap to two lines. */
+@media (max-width: 29.9375rem) {
+  .site-header__cta { flex: 0 1 auto; }
+  .site-header__cta-text { white-space: normal; line-height: 1.15; }
+  .site-header__logo { height: min(2.5rem, 13vw); }
+}
+
+/* Up to 24rem (384px) the button's side padding drops to --s-3, the spec's second step after the word "Menu", so the
+   row keeps 8px between items at 320px. From 385px the default padding returns. Rem breakpoints also move with the
+   browser's text size, so at larger text this applies to a wider screen too. */
+@media (max-width: 24rem) {
+  .site-header__cta { padding-inline: var(--s-3); }
+}
+
+/* Large text: under 17rem of text size the logo, the booking button and the Menu button do not fit in one row at
+   320px or 390px, so the button leaves the header. It is then the last item in the menu panel (.site-nav__cta). */
+@media (max-width: 16.9375rem) {
+  .site-header__cta { display: none; }
+  .nav-toggle { margin-inline-start: auto; }  /* the button no longer pushes Menu to the right edge */
+}
+
 /* "Book a " is visually hidden below 30rem, leaving "Trial Session"; screen readers still hear "Book a Trial Session". */
 @media (min-width: 30rem) {
   .site-header__cta-lead {
@@ -662,6 +684,22 @@ button { font: inherit; color: inherit; }
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: .2em;
+}
+
+/* The booking button's copy in the menu panel, shown only where the header row hides the button (17rem and below). */
+.site-nav__cta {
+  display: none;
+}
+
+@media (max-width: 16.9375rem) {
+  .site-nav__cta {
+    display: block;
+    padding: var(--s-3) var(--gutter);
+  }
+
+  .site-nav__cta .btn {
+    width: 100%;
+  }
 }
 
 /* With JS, the mobile panel is a full-width layer under the header, above the page content. */
@@ -1476,11 +1514,18 @@ button { font: inherit; color: inherit; }
   color: var(--error);
 }
 
-/* Both groups: two equal columns at every width, so no chip sits alone on a row. */
+/* Both groups: two equal columns, so no chip sits alone on a row. Under 19rem of text size a chip's longest word needs
+   more than half the screen, so the chips go one to a row instead of overflowing the page. */
 .chips {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s-2);
+}
+
+@media (max-width: 18.9375rem) {
+  .chips {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Label and box fill the grid cell, so chips in a row match height. */

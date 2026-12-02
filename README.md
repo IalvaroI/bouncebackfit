@@ -26,7 +26,7 @@ One label, one destination:
 
 - "Book a Trial Session" (header, hero, footer) scrolls to the trial panel, `#start`. On `404.html` it goes to `/#start`. Below 480px the header button reads "Trial Session"; its name is "Book a Trial Session" at every width.
 - "Book online" opens the Square booking page in a new tab. It appears only next to the Woodbridge name, because the booking page is for the Woodbridge studio: in the trial panel and in Contact. The "Message sent" panel links to it too.
-- "Message us" (trial panel) scrolls to the contact form with no box ticked and puts focus on the form. "Ask about Team Training" (Programs) scrolls to the form, ticks Team Training and puts focus on that box. After a message is sent, either link first shows the form again.
+- "Message us" (trial panel) scrolls to the contact form with no box ticked and puts focus on the form. "Ask about Team Training" (Programs) scrolls to the form, ticks Team Training and puts focus on that box. A box that an earlier link ticked is cleared. After a message is sent, either link first shows the form again.
 - Trials are held at the Woodbridge studio only. The trial sub-line says so, and "Book online" appears only for Woodbridge.
 - The 30+ Fit trial week ($29) is asked for by message. "Ask about the 30+ Fit trial week" (Programs) and "Message us about the 30+ Fit trial week" (trial panel) both tick 30+ Fit and put focus on that box.
 
@@ -45,6 +45,9 @@ One label, one destination:
 
 - Below 64rem the links sit behind the Menu button. The word "Menu" shows from 384px wide (24rem); below that the button is the icon alone, so the header row keeps the logo at its full width at 360px and 375px.
 - The menu closes on Escape, on a tap outside it, and when keyboard focus leaves it. Choosing a link moves focus to that section.
+- Up to 24rem (384px) the header button's side padding is `--s-3`, so the row keeps 8px between items at 320px; from 385px the default padding returns. Below 30rem (480px) the button's label may wrap to two lines at large browser text, and the logo is capped at 13vw.
+- Below 17rem of browser text size (272px at the default 16px, 408px at 24px, 544px at 32px) the booking button leaves the header row, so the Menu button stays at the right edge. The same button is the last item in the menu panel (`.site-nav__cta`), and is hidden at the default size. These breakpoints are rem values, so they move with the browser's text size.
+- Still open, for a layout decision: the form's interest boxes go one to a row below 19rem of text size, but at 24px text on 320px and 360px phones, and at 28px and 32px text on phones up to 414px, a label such as "Tribe Training Membership" still runs past the box and the screen edge; "Membership" alone is wider than a 320px column at 24px text. Section headings such as "Client Testimonials" are also wider than the screen at 20px text on 320px, at 22px on 375px and below, and at 24px on 390px and below, so the page scrolls sideways there.
 - The header stays on screen only when it is one row tall and the viewport is taller than 30rem. On a phone held sideways, at high zoom, and without JavaScript on a phone, it scrolls away with the page.
 
 ## Contact form
@@ -97,7 +100,7 @@ On the page now, taken from the old site or inferred, and not yet confirmed:
 - "GOATA" (Team Training) is not explained anywhere.
 - The 30+ Fit description came from a chat message and may need the owner's polish.
 - The phone number and hours appear once in the visible contact details, and for each studio in the structured data. Does one phone number and one set of hours serve both studios?
-- The three quotes come from YouTube auto-captions. Check each against its video. The speakers are described, not named: "Client for over 10 years", "Bounce Back Fitness client", "Client, after rotator cuff surgery".
+- The three quotes come from YouTube auto-captions. Check each against its video. The speakers are described, not named: "Client for over 10 years", "Bounce Back Fitness client", "Client". The first quote opens mid-sentence, marked with an ellipsis. The shoulder video is headed "Shoulder pain", not "Shoulder Rehab": the client describes therapy with the studio and surgery with an unnamed provider, so the studio's role is not claimed. Owner to confirm that heading.
 - The numbers: 500+ clients helped, 10+ years experience (the studio's age, or the trainers' experience?), 2 locations.
 - In the structured data only, copied from the old site: payment by cash and credit card.
 - "Evidence-based approach", "Round Strength" and "top tier" are not explained anywhere on the page.
