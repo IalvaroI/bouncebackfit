@@ -456,7 +456,7 @@ const checks = [
   ['JavaScript disabled: video links open YouTube in a new tab and say so in their name', async (browser) => {
     await run(browser, { js: false }, async ({ page }) => {
       const r = await page.evaluate(() => [...document.querySelectorAll('a.yt-lite')].map((a) => ({ target: a.target, rel: a.rel, name: a.textContent.replace(/\s+/g, ' ').trim() })));
-      assert(r.length === 4, `video links: ${r.length}`);
+      assert(r.length === 5, `video links: ${r.length}`);
       assert(r.every((x) => x.target === '_blank' && /noopener/.test(x.rel)), `target/rel: ${JSON.stringify(r)}`);
       assert(r.every((x) => /^Play video on YouTube: .+ \(opens in a new tab\)$/.test(x.name)), `names: ${JSON.stringify(r.map((x) => x.name))}`);
     });
@@ -757,11 +757,12 @@ const checks = [
     });
   }],
 
-  ['testimonials: each story gives its theme first, then the video, then the quote', async (browser) => {
+  ['testimonials: each story gives its theme first, then the video, then the quote (the fourth story: its three quotes in one block)', async (browser) => {
     await run(browser, {}, async ({ page }) => {
       const r = await page.evaluate(() => [...document.querySelectorAll('.story')].map((s) => [...s.children].map((c) =>
         c.tagName + (c.classList.contains('yt-lite') ? '.yt-lite' : '') + (c.classList.contains('story__theme') ? '.theme' : '')).join(' ')));
-      assert(r.length === 3 && r.every((x) => x === 'H3.theme A.yt-lite FIGURE'), `story order: ${JSON.stringify(r)}`);
+      assert(r.length === 4 && r.slice(0, 3).every((x) => x === 'H3.theme A.yt-lite FIGURE'), `story order: ${JSON.stringify(r)}`);
+      assert(r[3] === 'H3.theme A.yt-lite DIV', `fourth story order: ${r[3]}`);
     });
   }],
 
@@ -812,10 +813,11 @@ const checks = [
         target: a.getAttribute('target'), rel: a.getAttribute('rel'), href: a.getAttribute('href'), label: a.getAttribute('aria-label'),
         leftover: a.querySelectorAll('.yt-lite__no-js').length,
       })));
-      assert(r.length === 4, `video links: ${r.length}`);
+      assert(r.length === 5, `video links: ${r.length}`);
       assert(r.every((x) => x.target === null && x.rel === null && x.leftover === 0 && /^https:\/\/www\.youtube\.com\/watch\?v=/.test(x.href)), `links: ${JSON.stringify(r)}`);
       const names = ['Play video: Bounce Back Fitness introduction', 'Play video: Client testimonial: Dedication',
-        'Play video: Client testimonial: Hard to Stay Consistent', 'Play video: Client testimonial: Shoulder Rehab'];
+        'Play video: Client testimonial: Hard to Stay Consistent', 'Play video: Client testimonial: Shoulder Rehab',
+        'Play video: The owner’s introduction, with two long-time clients'];
       assert(JSON.stringify(r.map((x) => x.label)) === JSON.stringify(names), `names: ${JSON.stringify(r.map((x) => x.label))}`);
       for (const name of names) {
         const n = await page.getByRole('link', { name, exact: true }).count();
@@ -1446,7 +1448,7 @@ const checks = [
         assert(r[i].prices.join('; ') === prices.join('; '), `${name} prices: ${r[i].prices.join('; ')}`);
         assert(r[i].desc.length > 40, `${name} has no description`);
       });
-      assert(r[0].desc === '30+ Fit is the new program based on fitness for people 30 years old and up. Taking away the gym craziness. Focusing on moving better while building balance, strength, & posture through strategic exercise. Work Smarter.', `30+ Fit description: ${r[0].desc}`);
+      assert(r[0].desc === '30+ Fit is the new program based on fitness for people 30 years old and up. Taking away the gym craziness. Focusing on moving better while building balance, strength, & posture through strategic exercise. Work Smarter. We’re still zeroing in on your injuries, looking at the exercises that you can do as a group. So, it’s a safe approach.', `30+ Fit description: ${r[0].desc}`);
       assert(!/five other clients/.test(await page.content()), 'the old Tribe wording is still on the page');
       const payment = await page.evaluate(() => {
         const box = document.querySelector('.programs__payment');
@@ -1995,7 +1997,7 @@ const checks = [
         title: s.querySelector('.yt-lite').getAttribute('data-yt-title'),
         label: s.querySelector('.yt-lite').getAttribute('aria-label'),
       })));
-      assert(r.length === 3, `stories: ${r.length}`);
+      assert(r.length === 4, `stories: ${r.length}`);
       assert(r[0].quote === '“Things that I couldn’t do 10 years ago I can do now, and still continue to be challenged every time I come.”', `quote 1: ${r[0].quote}`);
       assert(r[0].theme === 'Dedication' && r[0].who === 'Client for over 10 years', `story 1: ${r[0].theme} / ${r[0].who}`);
       assert(r[2].theme === 'Shoulder Rehab' && r[2].who === 'Client, after rotator cuff surgery', `story 3: ${r[2].theme} / ${r[2].who}`);
@@ -2108,7 +2110,7 @@ const checks = [
             belowMission: document.querySelector('.stats').getBoundingClientRect().top >= mission.getBoundingClientRect().bottom,
           };
         });
-        assert(r.kids === 'h2.section__title,p.lead,div.about__mission,dl.stats', `${width}: About children ${r.kids}`);
+        assert(r.kids === 'h2.section__title,p.lead,div.about__mission,figure.about__quote,dl.stats', `${width}: About children ${r.kids}`);
         assert(r.heading === 'Our Mission', `${width}: heading ${r.heading}`);
         assert(r.width <= r.measure + 1, `${width}: Our Mission is ${r.width}px, measure ${r.measure}px`);
         assert(r.belowMission, `${width}: the numbers are not below Our Mission`);
@@ -2184,11 +2186,94 @@ const checks = [
     }
   }],
 
-  ['P3-61 budgets: css/styles.css under 44,000 bytes; js/main.js under 16,000 bytes and 340 lines', async () => {
+  ['P3-64 fourth story "Any Age": the owner’s introduction tile and its three quotes, word for word, with their attributions; the tile loads its player in place', async (browser) => {
+    await run(browser, {}, async ({ page }) => {
+      await page.route(/youtube-nocookie\.com/, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '' }));
+      const r = await page.evaluate(() => {
+        const s = document.querySelectorAll('.story')[3];
+        const a = s.querySelector('.yt-lite');
+        return {
+          theme: s.querySelector('.story__theme').textContent,
+          id: a.getAttribute('data-yt-id'), title: a.getAttribute('data-yt-title'), href: a.getAttribute('href'),
+          label: a.getAttribute('aria-label'), poster: a.querySelector('img').getAttribute('src'), webp: a.querySelector('source').getAttribute('srcset'),
+          quotes: [...s.querySelectorAll('.story__words figure')].map((f) => [f.querySelector('blockquote p').textContent, f.querySelector('figcaption').textContent]),
+        };
+      });
+      assert(r.theme === 'Any Age', `theme: ${r.theme}`);
+      assert(r.id === 'CXC3ZJUSunA' && r.href === 'https://www.youtube.com/watch?v=CXC3ZJUSunA', `video: ${r.id} ${r.href}`);
+      assert(r.title === 'The owner’s introduction, with two long-time clients', `title: ${r.title}`);
+      assert(r.label === 'Play video: The owner’s introduction, with two long-time clients', `label: ${r.label}`);
+      assert(r.poster === 'assets/img/video-owner-intro.jpg' && r.webp === 'assets/img/video-owner-intro.webp', `poster: ${r.poster} ${r.webp}`);
+      const want = [
+        ['“Any age, we’re not thinking about limits.”', 'The owner'],
+        ['“I don’t squat very much because my knees hurt a lot when I do that, but they know that. The trainers here know that, and they designed a program around that. So they challenge it but they don’t go too far.”', 'Client turning 68, training here since 2014'],
+        ['“At the end of the day I have so much energy. I don’t get tired.”', 'Client, 76, training here for over 12 years'],
+      ];
+      assert(JSON.stringify(r.quotes) === JSON.stringify(want), `quotes: ${JSON.stringify(r.quotes)}`);
+      await page.click('a.yt-lite[data-yt-id="CXC3ZJUSunA"]');
+      await page.waitForSelector('iframe.yt-lite__frame');
+      const src = await page.getAttribute('iframe.yt-lite__frame', 'src');
+      const frameTitle = await page.getAttribute('iframe.yt-lite__frame', 'title');
+      assert(src.startsWith('https://www.youtube-nocookie.com/embed/CXC3ZJUSunA?autoplay=1'), `frame src: ${src}`);
+      assert(frameTitle === 'The owner’s introduction, with two long-time clients', `frame title: ${frameTitle}`);
+    });
+    await run(browser, { js: false }, async ({ page }) => {
+      const text = await page.evaluate(() => document.querySelectorAll('.yt-lite__no-js')[4].textContent);  // 0 is the hero video, 4 the fourth story
+      assert(text === 'Play video on YouTube: The owner’s introduction, with two long-time clients (opens in a new tab)', `no-JavaScript text: ${text}`);
+    });
+  }],
+
+  ['P3-64 fourth story layout: below 48rem the tile, then the words, full width; from 48rem the tile in the left half, the words in the right half, tops aligned, the theme across the row; no page scrolls sideways', async (browser) => {
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      await run(browser, { width, height: 900 }, async ({ page }) => {
+        const r = await page.evaluate(() => {
+          const s = document.querySelectorAll('.story')[3];
+          const t = s.querySelector('.yt-lite').getBoundingClientRect();
+          const w = s.querySelector('.story__words').getBoundingClientRect();
+          const h = s.querySelector('.story__theme').getBoundingClientRect();
+          return {
+            wide: matchMedia('(min-width: 48rem)').matches,
+            tile: [t.left, t.top, t.right, t.bottom], words: [w.left, w.top, w.right, w.bottom], theme: h.bottom,
+            sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
+          };
+        });
+        assert(r.sw <= r.cw, `${width}: page ${r.sw}px wide on a ${r.cw}px screen`);
+        if (!r.wide) {
+          assert(r.words[1] >= r.tile[3], `${width}: words start at ${r.words[1]}, tile ends ${r.tile[3]}`);
+          assert(Math.abs(r.words[0] - r.tile[0]) < 1 && Math.abs(r.words[2] - r.tile[2]) < 1, `${width}: words and tile differ in width`);
+        } else {
+          assert(r.theme <= r.tile[1] + 1, `${width}: theme ${r.theme} is below the tile top ${r.tile[1]}`);
+          assert(Math.abs(r.words[1] - r.tile[1]) < 1, `${width}: tops differ: words ${r.words[1]}, tile ${r.tile[1]}`);
+          assert(r.words[0] > r.tile[2], `${width}: words start at ${r.words[0]}, inside the tile ending ${r.tile[2]}`);
+          assert(Math.abs((r.tile[2] - r.tile[0]) - (r.words[2] - r.words[0])) < 2, `${width}: halves differ`);
+        }
+      });
+    }
+  }],
+
+  ['P3-64 About: the owner’s line sits between "Our Mission" and the numbers, in the lead style with its attribution; the middle number reads 12+ Years in Woodbridge', async (browser) => {
+    await run(browser, {}, async ({ page }) => {
+      const r = await page.evaluate(() => {
+        const q = document.querySelector('#about .about__quote');
+        const p = q.querySelector('blockquote p');
+        return {
+          text: p.textContent, lead: p.classList.contains('lead'), who: q.querySelector('figcaption').textContent,
+          before: q.previousElementSibling.className, after: q.nextElementSibling.className,
+          stats: [...document.querySelectorAll('.stats__item')].map((i) => i.querySelector('.stats__value').textContent + ' ' + i.querySelector('.label').textContent),
+        };
+      });
+      assert(r.text === '“We’re here to empower you. We are not here to save you.”' && r.lead, `quote: ${r.text} lead ${r.lead}`);
+      assert(r.who === 'The owner', `attribution: ${r.who}`);
+      assert(r.before === 'about__mission' && r.after === 'stats', `order: ${r.before} / ${r.after}`);
+      assert(JSON.stringify(r.stats) === JSON.stringify(['500+ Clients Helped', '12+ Years in Woodbridge', '2 Locations']), `stats: ${r.stats}`);
+    });
+  }],
+
+  ['P3-65 budgets: css/styles.css under 48,000 bytes; js/main.js under 16,000 bytes and 340 lines', async () => {
     const root = path.resolve(__dirname, '..');  // this file is tests/form.test.js (.build/tests links to it)
     const css = fs.statSync(path.join(root, 'css', 'styles.css')).size;
     const js = fs.readFileSync(path.join(root, 'js', 'main.js'), 'utf8');
-    assert(css < 44000, `css is ${css} bytes`);
+    assert(css < 48000, `css is ${css} bytes`);
     assert(Buffer.byteLength(js, 'utf8') < 16000, `js is ${Buffer.byteLength(js, 'utf8')} bytes`);
     assert(js.split('\n').length < 340, `js is ${js.split('\n').length} lines`);
   }],

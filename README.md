@@ -37,7 +37,7 @@ One label, one destination:
 - **Prices:** in each program entry in `index.html`, in the `dl.prices` list. The owner's price list is not in the repository. `tests/form.test.js` lists the expected prices, so change the test with the page.
 - **Hours and phone:** the contact details, the footer, the failed-send notice and the structured data in `index.html` all repeat them. Change every copy.
 - **Booking link:** the Square URL appears five times in `index.html`: the trial panel, the Contact Woodbridge block, the "Message sent" panel, and twice in the JSON-LD (`makesOffer`, `potentialAction`). Change all five.
-- **Videos:** each `.yt-lite` link holds the YouTube ID in `href` and `data-yt-id`, and its poster is in `assets/img/`. Nothing loads from YouTube until a visitor starts a video.
+- **Videos:** each `.yt-lite` link holds the YouTube ID in `href` and `data-yt-id`, and its poster is in `assets/img/`. Nothing loads from YouTube until a visitor starts a video. The fourth client story, "Any Age", uses the owner's introduction video (`CXC3ZJUSunA`, poster `video-owner-intro`) and its three quotes come from that video's captions; the About pull quote does too.
 - **Brand name:** the header name, the hero headline and the footer title carry `translate="no"` so browser translation leaves the name alone.
 - **Required fields:** each required label ends with a "(required)" span marked `aria-hidden="true"`. Sighted visitors read it; screen readers get "required" from the field itself. Keep the span when editing a label.
 - **Design tokens:** green is used for actions only. New styles should use the existing tokens and components.
@@ -107,7 +107,9 @@ On the page now, taken from the old site or inferred, and not yet confirmed:
 - The 30+ Fit description came from a chat message and may need the owner's polish.
 - The phone number and hours appear once in the visible contact details, and for each studio in the structured data. Does one phone number and one set of hours serve both studios?
 - The three quotes come from YouTube auto-captions. Check each against its video. The speakers are described, not named: "Client for over 10 years", "Bounce Back Fitness client", "Client, after rotator cuff surgery". The first quote is the client's own words with no ellipsis. The shoulder video is headed "Shoulder Rehab", the studio's title for it, as the client describes the tear and the surgery. Owner to confirm that heading and that attribution.
-- The numbers: 500+ clients helped, 10+ years experience (the studio's age, or the trainers' experience?), 2 locations.
+- The numbers: 500+ clients helped, 2 locations. The middle number now reads "12+ Years in Woodbridge", from the owner's video ("here for over 12 years in Woodbridge").
+- The fourth story's three quotes and their attributions come from the owner's video's auto-captions. Check each against the video. Quote 2 leaves out two words of a false start ("they saw"). Attributions: "Client turning 68, training here since 2014" and "Client, 76, training here for over 12 years".
+- May the page name the owner and the trainers, whom the clients name in the video? It does not name them now.
 - In the structured data only, copied from the old site: payment by cash and credit card.
 - "Evidence-based approach", "Round Strength" and "top tier" are not explained anywhere on the page.
 - The Contact paragraph offers "a free consultation". Is that the 45-minute trial?

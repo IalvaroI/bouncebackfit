@@ -1321,6 +1321,19 @@ button { font: inherit; color: inherit; }
   color: var(--fg-muted);
 }
 
+/* The words of the fourth story: three quotes, each with its attribution, one gap apart. */
+.story__words {
+  margin-top: var(--s-3);
+}
+
+.story__words .story__quote {
+  margin-top: 0;
+}
+
+.story__words .story__quote + .story__quote {
+  margin-top: var(--s-8);
+}
+
 /* From 48rem: subgrid keeps themes, quotes and captions in line. */
 @media (min-width: 48rem) {
   .testimonials__list {
@@ -1335,10 +1348,35 @@ button { font: inherit; color: inherit; }
     grid-template-rows: subgrid;
   }
 
-  .story__quote {
+  .story > .story__quote {
     display: grid;
     grid-row: span 2;
     grid-template-rows: subgrid;
+  }
+
+  /* The fourth story runs across the row: its theme on top, then the tile in columns 1 to 6 and its words in
+     7 to 12, both starting at the top. One gap below the three stories above it. */
+  .story--wide {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    grid-template-rows: none;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gap);
+    margin-top: var(--s-12);
+  }
+
+  .story--wide .story__theme {
+    grid-column: 1 / -1;
+  }
+
+  .story--wide .yt-lite {
+    grid-column: 1 / 7;
+    align-self: start;  /* keeps 16:9 when the words are taller */
+  }
+
+  .story--wide .story__words {
+    grid-column: 7 / 13;
+    margin-top: 0;
   }
 }
 
@@ -1356,6 +1394,15 @@ button { font: inherit; color: inherit; }
 
 .about__mission h3 {
   margin-bottom: var(--s-4);
+}
+
+/* A quote from the owner, in the lead style, with its attribution below. */
+.about__quote {
+  margin-top: var(--s-12);
+}
+
+.about__quote figcaption {
+  margin-top: var(--s-3);
 }
 
 .stats {
@@ -1829,6 +1876,8 @@ button { font: inherit; color: inherit; }
   }
 
   .hero__line--accent { color: var(--ink); }
+
+  .story--wide .story__words { grid-column: 1 / -1; }
 
   .site-header,
   .js .site-header { position: static; }
