@@ -1,0 +1,8 @@
+# Files in this repository that are not part of the website.
+# Cloudflare skips them when it publishes the site. Same format as .gitignore.
+.*
+*.md
+/tests/
+/node_modules/
+/wrangler.jsonc
+/package*.json

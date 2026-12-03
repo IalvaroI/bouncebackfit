@@ -11,6 +11,7 @@ The one-page site for Bounce Back Fitness, a corrective and functional training 
 - `assets/`: the font (Archivo, with its license), images, and icons for the web manifest.
 - `favicon.ico`, `apple-touch-icon.png`, `site.webmanifest`, `robots.txt`, `sitemap.xml`: site metadata.
 - `tests/form.test.js`: checks for the contact form, the menu and the videos. Not part of the site.
+- `wrangler.jsonc`, `.assetsignore`: Cloudflare's settings, and the list of files it does not publish. Not part of the site. See Deploy.
 
 ## Preview
 
@@ -139,6 +140,15 @@ Before launch:
 
 ## Deploy
 
-Any static host works. Publish the repository root with no build command, and make sure the host serves `404.html` for unknown paths. `README.md` and `tests/` are not part of the site; leave them out of the published files if the host allows it.
+The site runs on Cloudflare Workers as static files, with no Worker code and no build command: Worker `bouncebackfit`, at https://bouncebackfit.cre8-a5c.workers.dev. It is deployed from the `main` branch of this repository.
+
+- `wrangler.jsonc` holds the settings. It publishes the repository root and answers an address that matches no file with `404.html` and a 404 status. Its `name` must match the Worker's name in Cloudflare, or the deploy fails.
+- `.assetsignore` lists what is not published: Markdown files such as this one, `tests/`, `wrangler.jsonc`, and every file or folder whose name starts with a dot. Anything else at the top level is published, so add a line there for a new file that is not part of the site.
+
+To preview the site as Cloudflare serves it, the 404 page included:
+
+    npx wrangler dev
+
+Another static host works too: publish the repository root with no build command, serve `404.html` for unknown paths, and leave out the files that `.assetsignore` lists.
 
 The pages' canonical and social-preview addresses use `https://bouncebackfit.com`. The domain is registered at Squarespace, so its DNS records are changed there. When this was written, the domain answered with a certificate for another name and `www.bouncebackfit.com` had no DNS record. At launch, add both names as custom domains on the new host so it issues a certificate, then point both at it in Squarespace's DNS settings.

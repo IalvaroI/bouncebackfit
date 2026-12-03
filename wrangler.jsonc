@@ -1,0 +1,15 @@
+// Cloudflare Workers settings. Cloudflare publishes this folder as a static
+// site each time main is pushed. There is no build step and no Worker code.
+// The files named in .assetsignore are not published.
+{
+  "name": "bouncebackfit",
+  "compatibility_date": "2026-11-29",
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": ".",
+    // An address that matches no file gets 404.html, with a 404 status.
+    "not_found_handling": "404-page"
+  }
+}
