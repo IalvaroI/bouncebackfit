@@ -1270,6 +1270,23 @@ const checks = [
     });
   }],
 
+  ['P3-29 print after a click: a started video (its wrapper and frame) is not printed; the same video is shown on screen', async (browser) => {
+    await run(browser, { width: 1440, height: 900 }, async ({ page }) => {
+      await page.route(/youtube-nocookie\.com/, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '' }));
+      await page.click('a.yt-lite[data-yt-id="CXC3ZJUSunA"]');
+      await page.waitForSelector('iframe.yt-lite__frame');
+      const shownOnScreen = await page.evaluate(() => document.querySelector('.yt-lite__wrap').getClientRects().length > 0);
+      assert(shownOnScreen, 'started video not shown on screen');
+      await page.emulateMedia({ media: 'print' });
+      const r = await page.evaluate(() => {
+        const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+        return { wrap: shown(document.querySelector('.yt-lite__wrap')), frame: shown(document.querySelector('iframe.yt-lite__frame')) };
+      });
+      assert(!r.wrap, 'started video wrapper still printed');
+      assert(!r.frame, 'started video frame still printed');
+    });
+  }],
+
   ['P3-32 How to start is a section of its own after Programs, labelled by its h2 "Book a Trial Session"; it sits on the same alt surface with the same 4rem above the panel', async (browser) => {
     await run(browser, { width: 1440, height: 900 }, async ({ page }) => {
       const r = await page.evaluate(() => {

@@ -1369,7 +1369,9 @@ button { font: inherit; color: inherit; }
     grid-column: 1 / -1;
   }
 
-  .story--wide .yt-lite {
+  /* The started video is the wrapper that replaces the link, so it keeps the same place in the row. */
+  .story--wide .yt-lite,
+  .story--wide .yt-lite__wrap {
     grid-column: 1 / 7;
     align-self: start;  /* keeps 16:9 when the words are taller */
   }
@@ -1894,6 +1896,7 @@ button { font: inherit; color: inherit; }
   .js .site-nav.is-open,
   .site-header__cta,
   .yt-lite,
+  .yt-lite__wrap,
   .form,
   .contact__again,
   .site-footer li:has(> a[href="#top"]) {
