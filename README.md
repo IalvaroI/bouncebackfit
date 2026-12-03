@@ -144,6 +144,7 @@ The site runs on Cloudflare Workers as static files, with no Worker code and no 
 
 - `wrangler.jsonc` holds the settings. It publishes the repository root and answers an address that matches no file with `404.html` and a 404 status. Its `name` must match the Worker's name in Cloudflare, or the deploy fails.
 - `.assetsignore` lists what is not published: Markdown files such as this one, `tests/`, `wrangler.jsonc`, and every file or folder whose name starts with a dot. Anything else at the top level is published, so add a line there for a new file that is not part of the site.
+- `_headers` sets the security headers Cloudflare sends with every response. Its Content-Security-Policy lists what the pages may load, so change it when a page loads something from a new address, or when the one-line script in the head of `index.html` and `404.html` changes; the file says how. Cloudflare reads it and does not publish it.
 
 To preview the site as Cloudflare serves it, the 404 page included:
 

@@ -1,0 +1,29 @@
+# Security headers. Cloudflare adds these to every response. It reads this
+# file and does not publish it. See Deploy in README.md.
+#
+# Content-Security-Policy lists everything the pages may load. The browser
+# blocks anything that is not listed, so change that line when a page starts
+# to load something new.
+#   script-src    js/main.js, and the one-line script in the head of
+#                 index.html and 404.html. The sha256 value is the hash of
+#                 that line's text. If the text changes, replace the hash
+#                 with the output of:
+#                 printf %s "document.documentElement.classList.add('js')" | openssl dgst -sha256 -binary | openssl base64
+#   style-src, img-src, font-src, manifest-src
+#                 the site's own files only. A style="" attribute, a <style>
+#                 block or a data: URL would be blocked.
+#   frame-src     the YouTube players, loaded on click.
+#   connect-src, form-action
+#                 the Google Form the contact form posts to: by script, and
+#                 by the browser itself when JavaScript is off.
+#   frame-ancestors
+#                 no other site may show these pages inside a frame.
+#
+# Permissions-Policy turns off browser features the site does not use. The
+# features the video player asks for (autoplay, full screen and the rest of
+# the list in js/main.js) are not named here, so they keep working.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: bluetooth=(), camera=(), display-capture=(), geolocation=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), screen-wake-lock=(), serial=(), usb=(), xr-spatial-tracking=()
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo='; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; connect-src https://docs.google.com; frame-src https://www.youtube-nocookie.com; form-action https://docs.google.com; base-uri 'none'; frame-ancestors 'none'
