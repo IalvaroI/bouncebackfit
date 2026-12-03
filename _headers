@@ -25,5 +25,5 @@
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: bluetooth=(), camera=(), display-capture=(), geolocation=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), screen-wake-lock=(), serial=(), usb=(), xr-spatial-tracking=()
+  Permissions-Policy: camera=(), display-capture=(), geolocation=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), screen-wake-lock=(), serial=(), usb=(), xr-spatial-tracking=()
   Content-Security-Policy: default-src 'none'; script-src 'self' 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo='; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; connect-src https://docs.google.com; frame-src https://www.youtube-nocookie.com; form-action https://docs.google.com; base-uri 'none'; frame-ancestors 'none'
