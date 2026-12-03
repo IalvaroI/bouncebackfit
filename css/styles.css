@@ -221,18 +221,6 @@ button { font: inherit; color: inherit; }
   .lead { font-size: 1.25rem; }
 }
 
-/* Numerals: muted, aria-hidden; the list carries the order. */
-.numeral {
-  display: block;
-  margin-bottom: var(--s-4);
-  font-size: 2.25rem;
-  font-weight: 900;
-  font-stretch: 125%;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  color: var(--fg-muted);
-}
-
 /* The form's status line is hidden while it is empty, so it takes no gap in the form. */
 .visually-hidden,
 .form__wait:empty {
@@ -987,28 +975,17 @@ button { font: inherit; color: inherit; }
   border-top: 1px solid var(--rule-c);
 }
 
+/* The three parts of the plan, one per row at every width: set like a section title, at three-quarter size. */
 .plan__step {
   padding-block: var(--s-6);
   border-bottom: 1px solid var(--rule-c);
-}
-
-/* Three equal columns from 48rem, divided by vertical rules; rows below. */
-@media (min-width: 48rem) {
-  .plan__steps {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: var(--gap);
-  }
-
-  .plan__step {
-    padding-block: var(--s-8) var(--s-6);
-    border-bottom: 0;
-  }
-
-  .plan__step + .plan__step {
-    padding-inline-start: var(--s-6);
-    border-inline-start: 1px solid var(--rule-c);
-  }
+  font-size: calc(var(--fs-h2) * .75);
+  font-weight: 800;
+  font-stretch: 125%;
+  line-height: 1.1;
+  letter-spacing: -.01em;
+  text-transform: uppercase;
+  text-wrap: balance;
 }
 
 @media (min-width: 64rem) {
