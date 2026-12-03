@@ -122,8 +122,8 @@
     var busy = false;
     var PHONE_EMPTY = 'Enter a phone number.';
     var PHONE_SHORT = 'Enter a phone number with its area code, like (732) 555-0100.';
-    // Programs that are not trial sessions: a message that ticks only these gets no booking sentence (P3-39).
-    var NO_TRIAL = ['30+ Fit', 'Ramp-up Sessions', 'Team Training'];
+    // Interests that are not trial sessions: a message that ticks only these gets no booking sentence (P3-39).
+    var NO_TRIAL = ['30+ Fit', 'Ramp-up Sessions', 'Team Training', 'Professional referrals or BBF certification'];
 
     trap.name = 'company';  // unnamed in markup: a no-JS submit never sends it
     phone.removeAttribute('title');  // the no-JS tooltip; with JS our own messages say the same

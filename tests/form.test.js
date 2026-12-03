@@ -255,7 +255,7 @@ const checks = [
       await page.focus('.contact__intro .contact__row:last-child .contact__directions');
       const order = [];
       const boxes = [];
-      for (let i = 0; i < 14; i += 1) {  // 13 stops: two locations, six programs, four fields, Send
+      for (let i = 0; i < 15; i += 1) {  // 14 stops: two locations, seven interests, four fields, Send (the loop ends at Send; 15 is only the limit)
         await page.keyboard.press('Tab');
         const info = await page.evaluate(() => {
           const el = document.activeElement;
@@ -272,7 +272,7 @@ const checks = [
         if (info.id === 'message') await page.keyboard.type(TYPED.message);
         if (info.id === 'submit') break;
       }
-      const want = ['Woodbridge', 'Metuchen', '30+ Fit', 'Tribe Training Membership', 'Personal Training', 'Ramp-up Sessions', 'Team Training', 'Not sure yet', 'name', 'phone', 'email', 'message', 'submit'];
+      const want = ['Woodbridge', 'Metuchen', '30+ Fit', 'Tribe Training Membership', 'Personal Training', 'Ramp-up Sessions', 'Team Training', 'Not sure yet', 'Professional referrals or BBF certification', 'name', 'phone', 'email', 'message', 'submit'];
       assert(order.join() === want.join(), `tab order: ${order.join(' > ')}`);
       for (let i = 1; i < boxes.length; i += 1) {
         const up = boxes[i].top >= boxes[i - 1].top - 2;
@@ -736,13 +736,16 @@ const checks = [
   ['footer Quick Links end with "Back to top" to #top on the home page; the 404 page has no "Back to top"', async (browser) => {
     await run(browser, {}, async ({ page }) => {
       const links = await page.evaluate(() => [...document.querySelectorAll('.site-footer__col--links a')].map((a) => a.textContent + '>' + a.getAttribute('href')));
-      assert(links.join() === 'Programs>#programs,Testimonials>#testimonials,About>#about,Contact>#contact,Back to top>#top', `quick links: ${links}`);
+      assert(links.join() === 'Programs>#programs,Testimonials>#testimonials,About>#about,Contact>#contact,For professionals>#professionals,Back to top>#top', `quick links: ${links}`);
       await page.click('.site-footer__col--links a[href="#top"]');
       await sleep(300);
       assert(await page.evaluate(() => scrollY) === 0, 'Back to top did not reach the top');
       await page.goto(BASE + '404.html', { waitUntil: 'load' });
       const n = await page.evaluate(() => [...document.querySelectorAll('.site-footer__col--links a')].filter((a) => /Back to top/.test(a.textContent)).length);
       assert(n === 0, '404 page has "Back to top"');
+      // The 404 page lists "For professionals" to /#professionals, last in its list.
+      const notFound = await page.evaluate(() => [...document.querySelectorAll('.site-footer__col--links a')].map((a) => a.textContent + '>' + a.getAttribute('href')));
+      assert(notFound.join() === 'Programs>/#programs,Testimonials>/#testimonials,About>/#about,Contact>/#contact,For professionals>/#professionals', `404 quick links: ${notFound}`);
     });
   }],
 
@@ -799,7 +802,7 @@ const checks = [
         };
       });
       const before = await read();
-      assert(before.n === 8 && before.boxes, `chips: ${before.n}, boxes ${before.boxes}`);
+      assert(before.n === 9 && before.boxes, `chips: ${before.n}, boxes ${before.boxes}`);
       assert(before.checks.every((c) => !c), `check marks before any tick: ${before.checks}`);
       await page.locator('label.chip', { hasText: 'Woodbridge' }).click();
       const after = await read();
@@ -1259,8 +1262,8 @@ const checks = [
           '.site-header__cta', '.yt-lite', '.form', '.contact__again', '.site-footer li:has(> a[href="#top"])']
           .filter((s) => [...document.querySelectorAll(s)].some(shown));
         const printed = ['.site-header__brand', '#hero-title', '.hero__lead', '.hero__trial', '#plan-title', '.plan__steps',
-          '.programs__item', '.start__title', '.start__text', '.story__theme', '.story__quote', '#about-title', '.stats',
-          '.contact__details', 'a[href^="mailto:"]', '.site-footer__list a[href^="mailto:"]']
+          '.plan__who', '#how-title', '#fit-title', '.programs__item', '.start__title', '.start__text', '.story__theme', '.story__quote',
+          '#about-title', '.about__owner', '.stats', '#professionals-title', '.contact__details', 'a[href^="mailto:"]', '.site-footer__list a[href^="mailto:"]']
           .filter((s) => !shown(document.querySelector(s)));
         return { light, notPrinted, printed };
       });
@@ -1287,21 +1290,22 @@ const checks = [
     });
   }],
 
-  ['P3-32 How to start is a section of its own after Programs, labelled by its h2 "Book a Trial Session"; it sits on the same alt surface with the same 4rem above the panel', async (browser) => {
+  ['P3-32 How to start is a section of its own after the programs group, labelled by its h2 "Book a Trial Session"; it sits on the same alt surface as Our Programs, with the same 4rem above the panel', async (browser) => {
     await run(browser, { width: 1440, height: 900 }, async ({ page }) => {
       const r = await page.evaluate(() => {
         const panel = document.getElementById('start');
         const section = panel.closest('section');
         const programs = document.getElementById('programs');
+        const ourPrograms = document.querySelector('section.programs');  // "Our Programs" keeps its classes, not the id
         const title = document.getElementById(section.getAttribute('aria-labelledby'));
-        const list = programs.querySelector('.grid').getBoundingClientRect();
+        const list = ourPrograms.querySelector('.grid').getBoundingClientRect();
         return {
           after: section.previousElementSibling === programs,
           inPrograms: programs.contains(panel),
           title: `${title.tagName} ${title.textContent.trim()}`,
           titleInPanel: panel.contains(title),
           programsHeadings: [...programs.querySelectorAll('h3')].map((h) => h.textContent.trim()),
-          surfaces: [getComputedStyle(section).backgroundColor, getComputedStyle(programs).backgroundColor],
+          surfaces: [getComputedStyle(section).backgroundColor, getComputedStyle(ourPrograms).backgroundColor],
           gap: Math.round(panel.getBoundingClientRect().top - list.bottom),
         };
       });
@@ -1443,7 +1447,7 @@ const checks = [
       });
     }
   }],
-  ['P3-37 five programs in order, each with its label, description, price rows and the Payment and cancellation block after them', async (browser) => {
+  ['P3-72 four program entries in order (30+ Fit has its own section, not one of them), each with its label, description, price rows and the Payment and cancellation block after them', async (browser) => {
     await run(browser, {}, async ({ page }) => {
       const r = await page.evaluate(() => [...document.querySelectorAll('.programs__item')].map((li) => ({
         name: li.querySelector('h3').textContent,
@@ -1452,7 +1456,6 @@ const checks = [
         prices: [...li.querySelectorAll('.prices__row')].map((row) => row.querySelector('dt').textContent + ' | ' + row.querySelector('dd').textContent),
       })));
       const want = [
-        ['30+ Fit', 'New · Small group · 6 people max', ['Trial week · promotion | $29', '2 sessions per week | $379 per month', '3 sessions per week | $549 per month']],
         ['Tribe Training Membership', 'Small group · 2 to 5 people', ['8 one-hour sessions · 2 per week | $600', '12 one-hour sessions · 3 per week | $852', '8 45-minute sessions · 2 per week | $480', '12 45-minute sessions · 3 per week | $684']],
         ['Personal Training', 'One-on-one', ['8 one-hour sessions · 2 per week | $800', '12 one-hour sessions · 3 per week | $1,140', '8 45-minute sessions · 2 per week | $640', '12 45-minute sessions · 3 per week | $900']],
         ['Ramp-up Sessions', 'One-on-one', ['8 one-hour sessions | $660']],
@@ -1465,7 +1468,6 @@ const checks = [
         assert(r[i].prices.join('; ') === prices.join('; '), `${name} prices: ${r[i].prices.join('; ')}`);
         assert(r[i].desc.length > 40, `${name} has no description`);
       });
-      assert(r[0].desc === '30+ Fit is the new program based on fitness for people 30 years old and up. Taking away the gym craziness. Focusing on moving better while building balance, strength, & posture through strategic exercise. Work Smarter. We’re still zeroing in on your injuries, looking at the exercises that you can do as a group. So, it’s a safe approach.', `30+ Fit description: ${r[0].desc}`);
       assert(!/five other clients/.test(await page.content()), 'the old Tribe wording is still on the page');
       const payment = await page.evaluate(() => {
         const box = document.querySelector('.programs__payment');
@@ -1562,7 +1564,7 @@ const checks = [
     });
   }],
 
-  ['P3-41 six "Interested in" boxes in programme order; each value equals its visible label; the location boxes are unchanged', async (browser) => {
+  ['P3-41 seven "Interested in" boxes in order, the seventh last; each value equals its visible label; the location boxes are unchanged', async (browser) => {
     await run(browser, {}, async ({ page }) => {
       const r = await page.evaluate(() => {
         const boxes = [...document.querySelectorAll('input[name="interest"]')];
@@ -1572,13 +1574,36 @@ const checks = [
           locations: [...document.querySelectorAll('input[name="location"]')].map((b) => b.value).join(),
         };
       });
-      assert(r.labels.join(' | ') === '30+ Fit | Tribe Training Membership | Personal Training | Ramp-up Sessions | Team Training | Not sure yet', `interest labels: ${r.labels}`);
+      assert(r.labels.join(' | ') === '30+ Fit | Tribe Training Membership | Personal Training | Ramp-up Sessions | Team Training | Not sure yet | Professional referrals or BBF certification', `interest labels: ${r.labels}`);
       assert(r.same, 'a value differs from its label');
       assert(r.locations === 'Woodbridge,Metuchen', `locations: ${r.locations}`);
     });
   }],
 
-  ['P3-39 booking sentence after a send: hidden only when every ticked interest is 30+ Fit, Ramp-up Sessions or Team Training; the location boxes never change it', async (browser) => {
+  ['P3-41 the seventh box, "Professional referrals or BBF certification", takes the whole row at 390 and 1440; the two above it still sit two to a row', async (browser) => {
+    for (const width of [390, 1440]) {
+      await run(browser, { width, height: 900 }, async ({ page }) => {
+        const r = await page.evaluate(() => {
+          const labels = [...document.querySelectorAll('input[name="interest"]')].map((i) => i.closest('label.chip'));
+          const rects = labels.map((l) => l.getBoundingClientRect());
+          const row = labels[6].closest('.chips').getBoundingClientRect();
+          const last = rects[6];
+          return {
+            wide: labels[6].classList.contains('chip--wide'),
+            sameLeft: Math.abs(last.left - rects[0].left) <= 1,
+            fullRow: Math.abs(last.width - row.width) <= 2,
+            belowRest: last.top >= Math.max(...rects.slice(0, 6).map((b) => b.bottom)) - 1,
+            pairs: Math.abs(rects[4].top - rects[5].top) <= 2 && Math.abs(rects[0].top - rects[1].top) <= 2,
+          };
+        });
+        assert(r.wide, `${width}: the seventh label lacks chip--wide`);
+        assert(r.sameLeft && r.fullRow && r.belowRest, `${width}: seventh box ${JSON.stringify(r)}`);
+        assert(r.pairs, `${width}: the boxes above it are not two to a row`);
+      });
+    }
+  }],
+
+  ['P3-39 booking sentence after a send: hidden only when every ticked interest is 30+ Fit, Ramp-up Sessions, Team Training or Professional referrals or BBF certification; the location boxes never change it', async (browser) => {
     const cases = [
       [[], true], [['Woodbridge'], true], [['Metuchen'], true], [['Woodbridge', 'Metuchen'], true],
       [['Personal Training'], true], [['Tribe Training Membership'], true], [['Not sure yet'], true],
@@ -1586,6 +1611,8 @@ const checks = [
       [['30+ Fit', 'Team Training'], false], [['Ramp-up Sessions', 'Team Training', '30+ Fit'], false],
       [['30+ Fit', 'Personal Training'], true], [['Team Training', 'Not sure yet'], true],
       [['Metuchen', 'Team Training'], false], [['Woodbridge', '30+ Fit'], false],
+      [['Professional referrals or BBF certification'], false], [['Team Training', 'Professional referrals or BBF certification'], false],
+      [['Personal Training', 'Professional referrals or BBF certification'], true],
     ];
     for (const [chips, shown] of cases) {
       await run(browser, {}, async ({ page }) => {
@@ -1599,8 +1626,8 @@ const checks = [
     }
   }],
 
-  ['P3-41 the six Interested in boxes: each one, and all six together, sends its own prefix line; the values equal the labels', async (browser) => {
-    const all = ['30+ Fit', 'Tribe Training Membership', 'Personal Training', 'Ramp-up Sessions', 'Team Training', 'Not sure yet'];
+  ['P3-41 the seven Interested in boxes: each one, and all seven together, sends its own prefix line; the values equal the labels', async (browser) => {
+    const all = ['30+ Fit', 'Tribe Training Membership', 'Personal Training', 'Ramp-up Sessions', 'Team Training', 'Not sure yet', 'Professional referrals or BBF certification'];
     const cases = all.map((one) => [[one], `Interested in: ${one}\n\n`]);
     cases.push([all, `Interested in: ${all.join(', ')}\n\n`]);
     for (const [ticks, prefix] of cases) {
@@ -1728,7 +1755,7 @@ const checks = [
     });
   }],
 
-  ['P3-42 structured data: valid JSON, telephone on the organization and both studios, opening hours on both studios, the five program names and descriptions as on the page, no price anywhere', async (browser) => {
+  ['P3-42 structured data: valid JSON, telephone on the organization and both studios, opening hours on both studios, the five offers named and described as on the page (30+ Fit: its section\'s lead and two paragraphs), the owner as employee, no price anywhere', async (browser) => {
     await run(browser, {}, async ({ page }) => {
       const raw = await page.evaluate(() => document.querySelector('script[type="application/ld+json"]').textContent);
       const data = JSON.parse(raw);
@@ -1744,9 +1771,17 @@ const checks = [
         name: li.querySelector('h3').textContent,
         desc: li.querySelector(':scope > p:not(.programs__format):not(.programs__ask)').textContent,
       })));
+      // 30+ Fit has its own section: its description is the section's lead and its two paragraphs, joined by single spaces.
+      const fitDesc = await page.evaluate(() => {
+        const sec = document.getElementById('thirty-plus-fit');
+        const paras = [...sec.querySelectorAll('.split__intro > p:not(.label):not(.lead)')].map((p) => p.textContent);
+        return [sec.querySelector('.lead').textContent, ...paras].join(' ');
+      });
+      const pageOffers = [{ name: '30+ Fit', desc: fitDesc }, ...page2];
       const offers = org.hasOfferCatalog.itemListElement.map((o) => ({ name: o.itemOffered.name, desc: o.itemOffered.description }));
-      assert(JSON.stringify(offers.map((o) => o.name)) === JSON.stringify(page2.map((p) => p.name)), `offer names: ${offers.map((o) => o.name)}`);
-      offers.forEach((o, i) => assert(o.desc === page2[i].desc, `${o.name} description differs from the page`));
+      assert(JSON.stringify(offers.map((o) => o.name)) === JSON.stringify(pageOffers.map((p) => p.name)), `offer names: ${offers.map((o) => o.name)}`);
+      offers.forEach((o, i) => assert(o.desc === pageOffers[i].desc, `${o.name} description differs from the page: ${o.desc}`));
+      assert(JSON.stringify(org.employee) === JSON.stringify({ '@type': 'Person', name: 'Phillip Clermont', jobTitle: 'Owner' }), `employee: ${JSON.stringify(org.employee)}`);
     });
   }],
 
@@ -1824,30 +1859,51 @@ const checks = [
     });
   }],
 
-  ['P3-47 30+ Fit: "Trial week · promotion" is the first price row at $29; two muted lines say it is a monthly subscription at both studios and what the usual trial is; "Ask about the 30+ Fit trial week" ends the entry, ticks 30+ Fit and moves focus to that box', async (browser) => {
+  ['P3-47 30+ Fit section: the label, title, lead, two paragraphs, three facts, three price rows ("Trial week · promotion" first, $29), two muted notes, the button "Ask about 30+ Fit" (ticks and focuses 30+ Fit, at least 44px tall) and the call line (a tel link, at least 44px tall)', async (browser) => {
     await run(browser, {}, async ({ page, mock }) => {
       const r = await page.evaluate(() => {
-        const item = [...document.querySelectorAll('.programs__item')].find((li) => li.querySelector('h3').textContent === '30+ Fit');
-        const notes = [...item.querySelectorAll('.programs__note')];
-        const a = item.querySelector('a[data-prefill-interest="30+ Fit"]');
-        const row = item.querySelector('.prices__row');
+        const sec = document.getElementById('thirty-plus-fit');
+        const intro = sec.querySelector('.split__intro');
+        const body = sec.querySelector('.split__body');
+        const h2 = intro.querySelector('h2');
+        const notes = [...body.querySelectorAll('.programs__note')];
+        const btn = body.querySelector('a.btn');
+        const call = body.querySelector('.fit__call');
+        const callLink = call.querySelector('a');
+        const txt = (el) => el.textContent.replace(/\s+/g, ' ').trim();
         return {
-          first: row.querySelector('dt').textContent + ' | ' + row.querySelector('dd').textContent,
-          notes: notes.map((n) => n.textContent),
+          label: txt(intro.querySelector('.label')),
+          labelMuted: intro.querySelector('.label').classList.contains('label--muted'),
+          title: `${h2.tagName} ${txt(h2)} #${h2.id}`,
+          lead: txt(intro.querySelector('.lead')),
+          paras: [...intro.querySelectorAll(':scope > p:not(.label):not(.lead)')].map(txt),
+          facts: [...sec.querySelectorAll('.fit__facts li')].map(txt),
+          prices: [...body.querySelectorAll('.prices__row')].map((row) => txt(row.querySelector('dt')) + ' | ' + txt(row.querySelector('dd'))),
+          notes: notes.map(txt),
           noteColors: notes.map((n) => getComputedStyle(n).color),
-          last: item.lastElementChild.className,
-          text: a && a.textContent.trim(),
-          href: a && a.getAttribute('href'),
-          height: a && a.getBoundingClientRect().height,
+          btn: { text: txt(btn), href: btn.getAttribute('href'), prefill: btn.getAttribute('data-prefill-interest'), primary: btn.classList.contains('btn--primary'), height: btn.getBoundingClientRect().height },
+          callText: txt(call),
+          callHref: callLink.getAttribute('href'),
+          callHit: callLink.getBoundingClientRect().height,
+          oldLink: /Ask about the 30\+ Fit trial week/.test(document.body.textContent),
         };
       });
-      assert(r.first === 'Trial week · promotion | $29', `first row: ${r.first}`);
+      assert(r.label === 'New · Small group training' && r.labelMuted, `label: ${r.label} muted ${r.labelMuted}`);
+      assert(r.title === 'H2 30+ Fit #fit-title', `title: ${r.title}`);
+      assert(r.lead === 'Fitness for those 30 and up who want to maintain their physical prime.', `lead: ${r.lead}`);
+      assert(r.paras[0] === 'Taking away the gym craziness. Focusing on moving better while building balance, strength, & posture through strategic exercise. Work Smarter.', `paragraph 1: ${r.paras[0]}`);
+      assert(r.paras[1] === 'We’re still zeroing in on your injuries, looking at the exercises that you can do as a group. So, it’s a safe approach.', `paragraph 2: ${r.paras[1]}`);
+      assert(r.paras.length === 2, `paragraphs: ${r.paras.length}`);
+      assert(r.facts.join(' | ') === '1 personal trainer to 6 clients | A custom workout for each client | A 45-minute workout in an hour block', `facts: ${r.facts}`);
+      assert(r.prices.join(' ; ') === 'Trial week · promotion | $29 ; 2 sessions per week | $379 per month ; 3 sessions per week | $549 per month', `price rows: ${r.prices}`);
       assert(r.notes.join(' | ') === 'A monthly subscription, with classes at both studios. | The usual trial is one complimentary class.', `muted lines: ${r.notes.join(' | ')}`);
       assert(r.noteColors.every((c) => c === 'rgb(75, 85, 99)'), `muted line colours: ${r.noteColors}`);
-      assert(r.last === 'programs__ask', `last child of the entry: ${r.last}`);
-      assert(r.text === 'Ask about the 30+ Fit trial week' && r.href === '#contact', `link: ${r.text} ${r.href}`);
-      assert(r.height >= 44, `hit height: ${r.height}`);
-      await page.click('.programs__ask a[data-prefill-interest="30+ Fit"]');
+      assert(r.btn.text === 'Ask about 30+ Fit' && r.btn.href === '#contact-form' && r.btn.prefill === '30+ Fit' && r.btn.primary, `button: ${JSON.stringify(r.btn)}`);
+      assert(r.btn.height >= 44, `button hit height: ${r.btn.height}`);
+      assert(r.callText === 'Or call (732) 596-7658.' && r.callHref === 'tel:+17325967658', `call line: ${r.callText} ${r.callHref}`);
+      assert(r.callHit >= 44, `call hit height: ${r.callHit}`);
+      assert(!r.oldLink, '"Ask about the 30+ Fit trial week" is still on the page');
+      await page.click('#thirty-plus-fit a.btn');
       await sleep(1000);
       const s = await prefillState(page);
       assert(s.ticked === '30+ Fit', `ticked: ${s.ticked}`);
@@ -1904,7 +1960,7 @@ const checks = [
         };
       });
       assert(r.afterTitle === 'H2 About Bounce Back Fitness', `after: ${r.afterTitle}`);
-      assert(r.beforeColumns === 'about__mission', `before: ${r.beforeColumns}`);
+      assert(r.beforeColumns === 'grid', `before: ${r.beforeColumns}`);  // the grid holds Our Mission and the owner
       assert(r.text === 'We believe that you shouldn’t be forced into fitness. It is a celebration of your ability. And an effort to create new strength. That’s our focus.', `text: ${r.text}`);
       assert(r.leadClass, 'not the lead component');
       assert(r.colour === 'rgb(184, 189, 184)' && r.surface === 'rgb(10, 10, 10)', `colour ${r.colour} on ${r.surface}`);
@@ -2112,7 +2168,7 @@ const checks = [
     });
   }],
 
-  ['P3-57 About: title, belief lead, "Our Mission" at the text measure, then the three numbers, at 390 and 1440', async (browser) => {
+  ['P3-57 and P3-73 About: title, belief lead, then the grid holding "Our Mission" (at the text measure) and the owner, then the three numbers, at 390 and 1440', async (browser) => {
     for (const width of [390, 1440]) {
       await run(browser, { width, height: 900 }, async ({ page }) => {
         const r = await page.evaluate(() => {
@@ -2127,7 +2183,7 @@ const checks = [
             belowMission: document.querySelector('.stats').getBoundingClientRect().top >= mission.getBoundingClientRect().bottom,
           };
         });
-        assert(r.kids === 'h2.section__title,p.lead,div.about__mission,figure.about__quote,dl.stats', `${width}: About children ${r.kids}`);
+        assert(r.kids === 'h2.section__title,p.lead,div.grid,dl.stats', `${width}: About children ${r.kids}`);
         assert(r.heading === 'Our Mission', `${width}: heading ${r.heading}`);
         assert(r.width <= r.measure + 1, `${width}: Our Mission is ${r.width}px, measure ${r.measure}px`);
         assert(r.belowMission, `${width}: the numbers are not below Our Mission`);
@@ -2222,7 +2278,7 @@ const checks = [
       assert(r.label === 'Play video: The owner’s introduction, with two long-time clients', `label: ${r.label}`);
       assert(r.poster === 'assets/img/video-owner-intro.jpg' && r.webp === 'assets/img/video-owner-intro.webp', `poster: ${r.poster} ${r.webp}`);
       const want = [
-        ['“Any age, we’re not thinking about limits.”', 'The owner'],
+        ['“Any age, we’re not thinking about limits.”', 'Phillip Clermont, owner'],
         ['“I don’t squat very much because my knees hurt a lot when I do that, but they know that. The trainers here know that, and they designed a program around that. So they challenge it but they don’t go too far.”', 'Client turning 68, training here since 2014'],
         ['“At the end of the day I have so much energy. I don’t get tired.”', 'Client, 76, training here for over 12 years'],
       ];
@@ -2268,22 +2324,95 @@ const checks = [
     }
   }],
 
-  ['P3-64 About: the owner’s line sits between "Our Mission" and the numbers, in the lead style with its attribution; the middle number reads 12+ Years in Woodbridge', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
-      const r = await page.evaluate(() => {
-        const q = document.querySelector('#about .about__quote');
-        const p = q.querySelector('blockquote p');
-        return {
-          text: p.textContent, lead: p.classList.contains('lead'), who: q.querySelector('figcaption').textContent,
-          before: q.previousElementSibling.className, after: q.nextElementSibling.className,
-          stats: [...document.querySelectorAll('.stats__item')].map((i) => i.querySelector('.stats__value').textContent + ' ' + i.querySelector('.label').textContent),
-        };
+  ['P3-73 About: the owner block is h3 "Phillip Clermont", the label "Owner", the quote, then the five lines in order; no figcaption in About; side by side at 1280 and 1440, stacked below Our Mission at 390; the numbers keep their order and "12+ Years in Woodbridge" is the middle one', async (browser) => {
+    const credits = [
+      'Bachelor’s in physical therapy from the University of Hartford',
+      'HKC Kettlebell Specialist',
+      'Training clients since 2013',
+      'Creator of the BBF certification',
+      'Goldman Sachs 10,000 Small Businesses scholar',
+    ];
+    for (const width of [390, 1280, 1440]) {
+      await run(browser, { width, height: 900 }, async ({ page }) => {
+        const r = await page.evaluate(() => {
+          const owner = document.querySelector('#about .about__owner');
+          const mission = document.querySelector('#about .about__mission');
+          const q = owner.querySelector('.about__quote');
+          const p = q.querySelector('blockquote p');
+          const box = (el) => el.getBoundingClientRect();
+          return {
+            kids: [...owner.children].map((c) => c.tagName.toLowerCase()).join(),
+            name: owner.querySelector('h3').textContent,
+            label: owner.querySelector('.label').textContent,
+            quote: p.textContent, lead: p.classList.contains('lead'),
+            credits: [...owner.querySelectorAll('.about__credits li')].map((li) => li.textContent),
+            figcaptions: document.querySelectorAll('#about figcaption').length,
+            sideBySide: Math.abs(box(owner).top - box(mission).top) <= 2 && box(owner).left > box(mission).right,
+            stacked: box(owner).top >= box(mission).bottom - 1,
+            gap: Math.round(box(owner).top - box(mission).bottom),
+            stats: [...document.querySelectorAll('.stats__item')].map((i) => i.querySelector('.stats__value').textContent + ' ' + i.querySelector('.label').textContent),
+          };
+        });
+        assert(r.kids === 'h3,p,blockquote,ul', `${width}: owner children ${r.kids}`);
+        assert(r.name === 'Phillip Clermont' && r.label === 'Owner', `${width}: name ${r.name}, label ${r.label}`);
+        assert(r.quote === '“We’re here to empower you. We are not here to save you.”' && r.lead, `${width}: quote ${r.quote} lead ${r.lead}`);
+        assert(JSON.stringify(r.credits) === JSON.stringify(credits), `${width}: credits ${JSON.stringify(r.credits)}`);
+        assert(r.figcaptions === 0, `${width}: ${r.figcaptions} figcaption(s) in About`);
+        if (width >= 1280) assert(r.sideBySide, `${width}: owner not beside Our Mission`);
+        else {
+          assert(r.stacked, `${width}: owner not below Our Mission`);
+          assert(Math.abs(r.gap - 48) <= 2, `${width}: gap above the owner is ${r.gap}px, want 48`);  // --s-12
+        }
+        assert(JSON.stringify(r.stats) === JSON.stringify(['500+ Clients Helped', '12+ Years in Woodbridge', '2 Locations']), `${width}: stats ${r.stats}`);
       });
-      assert(r.text === '“We’re here to empower you. We are not here to save you.”' && r.lead, `quote: ${r.text} lead ${r.lead}`);
-      assert(r.who === 'The owner', `attribution: ${r.who}`);
-      assert(r.before === 'about__mission' && r.after === 'stats', `order: ${r.before} / ${r.after}`);
-      assert(JSON.stringify(r.stats) === JSON.stringify(['500+ Clients Helped', '12+ Years in Woodbridge', '2 Locations']), `stats: ${r.stats}`);
-    });
+    }
+  }],
+
+  ['P3-78 section titles: one size for every section title at 1024 and 1440; no title breaks inside a word at 320, 390, 1024 and 1440; "For professionals" is one line from 1024, above its lead and rows, which sit side by side', async (browser) => {
+    for (const width of [320, 390, 1024, 1440]) {
+      await run(browser, { width, height: 900 }, async ({ page }) => {
+        const r = await page.evaluate(() => {
+          const titles = [...document.querySelectorAll('main h2')];
+          // A word is broken when its letters sit on more than one line.
+          const broken = [];
+          for (const h of titles) {
+            const walker = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+              for (const m of node.data.matchAll(/\S+/g)) {
+                const range = document.createRange();
+                range.setStart(node, m.index);
+                range.setEnd(node, m.index + m[0].length);
+                if (new Set([...range.getClientRects()].map((b) => Math.round(b.top))).size > 1) broken.push(`${h.id}: ${m[0]}`);
+              }
+            }
+          }
+          const pros = document.getElementById('professionals');
+          const h2 = pros.querySelector('h2');
+          const range = document.createRange();
+          range.selectNodeContents(h2);
+          const box = (el) => { const b = el.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right }; };
+          return {
+            ids: titles.map((h) => h.id).join(),
+            sizes: [...document.querySelectorAll('main .section__title')].map((h) => `${h.id} ${getComputedStyle(h).fontSize}`),
+            broken,
+            prosLines: new Set([...range.getClientRects()].map((b) => Math.round(b.top))).size,
+            prosParent: h2.parentElement.className,
+            h2: box(h2), lead: box(pros.querySelector('.lead')), rows: box(pros.querySelector('.split__body')),
+          };
+        });
+        assert(r.ids === 'plan-title,how-title,fit-title,programs-title,start-title,testimonials-title,about-title,contact-title,professionals-title', `${width}: titles ${r.ids}`);
+        assert(r.broken.length === 0, `${width}: a title breaks inside a word: ${r.broken.join('; ')}`);
+        assert(r.prosParent === 'container', `${width}: the For professionals title is inside "${r.prosParent}", not above the grid`);
+        assert(r.lead.top >= r.h2.bottom, `${width}: the lead is not under the title`);
+        if (width >= 1024) {
+          assert(r.sizes.length === 7 && new Set(r.sizes.map((x) => x.split(' ')[1])).size === 1, `${width}: section titles differ in size: ${r.sizes.join(', ')}`);
+          assert(r.prosLines === 1, `${width}: "For professionals" takes ${r.prosLines} lines`);
+          assert(r.rows.left > r.lead.right - 1 && Math.abs(r.rows.top - r.lead.top) <= 2, `${width}: lead and rows are not side by side: ${JSON.stringify([r.lead, r.rows])}`);
+        } else {
+          assert(r.rows.top >= r.lead.bottom, `${width}: the rows are not under the lead`);
+        }
+      });
+    }
   }],
 
   ['P3-65 budgets: css/styles.css under 48,000 bytes; js/main.js under 16,000 bytes and 340 lines', async () => {
@@ -2293,6 +2422,204 @@ const checks = [
     assert(css < 48000, `css is ${css} bytes`);
     assert(Buffer.byteLength(js, 'utf8') < 16000, `js is ${Buffer.byteLength(js, 'utf8')} bytes`);
     assert(js.split('\n').length < 340, `js is ${js.split('\n').length} lines`);
+  }],
+
+  ['P3-68 page order: main holds the sections in the spec order; #programs is a group of 30+ Fit then Our Programs; "Programs" (nav) and "View Programs" (hero) land on it with the 30+ Fit title below the header; the surfaces follow P3-68', async (browser) => {
+    await run(browser, { width: 1440, height: 900 }, async ({ page }) => {
+      const r = await page.evaluate(() => {
+        const bg = (el) => {
+          for (let e = el; e; e = e.parentElement) {
+            const c = getComputedStyle(e).backgroundColor;
+            if (c !== 'rgba(0, 0, 0, 0)') return c;
+          }
+          return 'none';
+        };
+        const id = (el) => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '.' + el.className.split(' ').filter((c) => !/^section(--|$)/.test(c)).join('.'));
+        const programs = document.getElementById('programs');
+        return {
+          main: [...document.querySelector('main').children].map(id).join(','),
+          group: [programs.tagName.toLowerCase(), programs.getAttribute('role'), programs.getAttribute('aria-label')].join('|'),
+          groupKids: [...programs.children].map(id).join(','),
+          surfaces: ['#plan', '#how-we-train', '#thirty-plus-fit', 'section.programs', '#professionals'].map((s) => bg(document.querySelector(s))),
+        };
+      });
+      assert(r.main === 'section#top,section#plan,section#how-we-train,div#programs,section.start-section,section#testimonials,section#about,section#contact,section#professionals', `main: ${r.main}`);
+      assert(r.group === 'div|group|Programs', `group: ${r.group}`);
+      assert(r.groupKids === 'section#thirty-plus-fit,section.programs', `group children: ${r.groupKids}`);
+      const paper = 'rgb(255, 255, 255)', alt = 'rgb(243, 244, 246)';
+      assert(JSON.stringify(r.surfaces) === JSON.stringify([paper, alt, paper, alt, alt]), `surfaces plan, how, 30+ Fit, Our Programs, professionals: ${r.surfaces}`);
+    });
+    for (const [name, sel] of [['nav', '.site-nav a[href="#programs"]'], ['hero', '.hero a[href="#programs"]']]) {
+      await run(browser, { width: 1440, height: 900 }, async ({ page }) => {
+        await page.click(sel);
+        await sleep(600);
+        const t = await page.evaluate(() => {
+          const title = document.getElementById('fit-title').getBoundingClientRect();
+          return { hash: location.hash, top: title.top, bottom: title.bottom, header: document.querySelector('.site-header').getBoundingClientRect().bottom, vh: innerHeight };
+        });
+        assert(t.hash === '#programs', `${name}: hash ${t.hash}`);
+        assert(t.top >= t.header && t.bottom <= t.vh, `${name}: 30+ Fit title ${t.top}-${t.bottom}, header ends at ${t.header}, screen ${t.vh}`);
+      });
+    }
+  }],
+
+  ['P3-69 Who we train: the last child of the plan grid, after the steps, with --s-16 above it; the h3, "All ages" and the three people in order; one column at 390 (--s-6 between them), three equal columns at 768 and 1440', async (browser) => {
+    const people = [
+      ['The Desk Jockey', 'You have a sedentary job.'],
+      ['The Weekend Warrior', 'You are getting over an injury and looking to be active.'],
+      ['The Fed Up', 'You find it hard to get motivated, but you know you need to keep moving your body.'],
+    ];
+    for (const width of [390, 768, 1440]) {
+      await run(browser, { width, height: 900 }, async ({ page }) => {
+        const r = await page.evaluate(() => {
+          const who = document.querySelector('.plan__who');
+          const items = [...who.querySelectorAll('.plan__person')];
+          const box = (el) => { const b = el.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, width: b.width }; };
+          return {
+            last: who.parentElement.lastElementChild === who,
+            afterSteps: who.previousElementSibling.classList.contains('plan__steps'),
+            gapAbove: box(who).top - box(who.previousElementSibling).bottom,
+            h3: who.querySelector('h3').textContent,
+            label: who.querySelector(':scope > .label--muted').textContent,
+            people: items.map((i) => [i.querySelector('dt').textContent, i.querySelector('dd').textContent]),
+            boxes: items.map(box),
+          };
+        });
+        assert(r.last && r.afterSteps, `${width}: last ${r.last}, after the steps ${r.afterSteps}`);
+        assert(Math.abs(r.gapAbove - 64) <= 2, `${width}: gap above the block ${r.gapAbove}px, want 64`);
+        assert(r.h3 === 'Who we train' && r.label === 'All ages', `${width}: heading ${r.h3}, label ${r.label}`);
+        assert(JSON.stringify(r.people) === JSON.stringify(people), `${width}: people ${JSON.stringify(r.people)}`);
+        if (width < 768) {
+          for (let i = 1; i < 3; i += 1) {
+            assert(Math.abs(r.boxes[i].left - r.boxes[0].left) <= 1, `${width}: person ${i + 1} is not under person 1`);
+            const gap = r.boxes[i].top - r.boxes[i - 1].bottom;
+            assert(Math.abs(gap - 24) <= 2, `${width}: gap between people ${i} and ${i + 1} is ${gap}px, want 24`);
+          }
+        } else {
+          for (let i = 0; i < 3; i += 1) {
+            assert(Math.abs(r.boxes[i].top - r.boxes[0].top) <= 1, `${width}: person ${i + 1} is not on the first row`);
+            assert(Math.abs(r.boxes[i].width - r.boxes[0].width) <= 1, `${width}: person ${i + 1} is not the same width`);
+            if (i > 0) assert(r.boxes[i].left > r.boxes[i - 1].left, `${width}: person ${i + 1} is not to the right of ${i}`);
+          }
+        }
+      });
+    }
+  }],
+
+  ['P3-70 How we train: the title, the lead, and the three headings with their texts in order; the list is to the right of the intro with the same top at 1280 and 1440, and below it at 390', async (browser) => {
+    const lead = 'Bounce Back Fitness has the DNA of mobility, functional training, and corrective exercise at its core. With constant curiosity for new ways to express movement.';
+    const items = [
+      ['Functional Movement Screen (FMS)', 'A uniform assessment to identify asymmetry and compensations in movement.'],
+      ['Progressive ranking system', 'Our own ranking system shows your progress, while teaching you your limits and safe ways to navigate them.'],
+      ['Classes based on “pain points”', 'Classes are sectioned off into groups with similar challenges. They build up to a total-body fitness and longevity program.'],
+    ];
+    for (const width of [390, 1280, 1440]) {
+      await run(browser, { width, height: 900 }, async ({ page }) => {
+        const r = await page.evaluate(() => {
+          const sec = document.getElementById('how-we-train');
+          const h2 = sec.querySelector('h2');
+          const intro = sec.querySelector('.split__intro');
+          const list = sec.querySelector('ul.rows');
+          const box = (el) => { const b = el.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right }; };
+          return {
+            title: `${h2.tagName} ${h2.textContent} #${h2.id}`,
+            lead: intro.querySelector('.lead').textContent,
+            items: [...list.children].map((li) => [li.querySelector('h3').tagName + ' ' + li.querySelector('h3').textContent, li.querySelector('p').textContent]),
+            intro: box(intro), list: box(list),
+          };
+        });
+        assert(r.title === 'H2 How we train #how-title', `${width}: title ${r.title}`);
+        assert(r.lead === lead, `${width}: lead ${r.lead}`);
+        assert(JSON.stringify(r.items) === JSON.stringify(items.map(([h, p]) => ['H3 ' + h, p])), `${width}: items ${JSON.stringify(r.items)}`);
+        if (width >= 1280) {
+          assert(r.list.left > r.intro.right - 1, `${width}: the list is not to the right of the intro`);
+          assert(Math.abs(r.list.top - r.intro.top) <= 2, `${width}: tops ${r.list.top} and ${r.intro.top} differ by more than 2px`);
+        } else {
+          assert(r.list.top >= r.intro.bottom - 1, `${width}: the list is not below the intro`);
+        }
+      });
+    }
+  }],
+
+  ['P3-71 the 30+ Fit title is on one line at 320, 390 and 1440 wide, and at 320 with 32px browser text', async (browser) => {
+    for (const [width, fontSize] of [[320, undefined], [390, undefined], [1440, undefined], [320, 32]]) {
+      await run(browser, { width, height: 844, fontSize }, async ({ page }) => {
+        const r = await page.evaluate(() => {
+          const h = document.getElementById('fit-title');
+          const range = document.createRange();
+          range.selectNodeContents(h);
+          return { lines: new Set([...range.getClientRects()].map((b) => Math.round(b.top))).size, overflow: h.scrollWidth - h.clientWidth };
+        });
+        assert(r.lines === 1, `${width} wide, ${fontSize || 16}px text: the title has ${r.lines} lines`);
+        assert(r.overflow <= 1, `${width} wide, ${fontSize || 16}px text: the title overflows by ${r.overflow}px`);
+      });
+    }
+  }],
+
+  ['P3-74 For professionals: the title, the lead, and the two headings with their texts in order; the link ticks and focuses "Professional referrals or BBF certification" (44px tall); the call line is a tel link (44px tall); a message with only that box ticked has the prefix and no booking sentence', async (browser) => {
+    await run(browser, {}, async ({ page, mock }) => {
+      const r = await page.evaluate(() => {
+        const sec = document.getElementById('professionals');
+        const h2 = sec.querySelector('h2');
+        const txt = (el) => el.textContent.replace(/\s+/g, ' ').trim();
+        const ask = sec.querySelector('.pros__ask a');
+        const call = sec.querySelector('.pros__call');
+        const callLink = call.querySelector('a');
+        return {
+          title: `${h2.tagName} ${txt(h2)} #${h2.id}`,
+          lead: txt(sec.querySelector('.lead')),
+          items: [...sec.querySelectorAll('.rows__item')].map((li) => [txt(li.querySelector('h3')), txt(li.querySelector('p'))]),
+          ask: { text: txt(ask), href: ask.getAttribute('href'), prefill: ask.getAttribute('data-prefill-interest'), height: ask.getBoundingClientRect().height },
+          call: { text: txt(call), href: callLink.getAttribute('href'), height: callLink.getBoundingClientRect().height },
+        };
+      });
+      assert(r.title === 'H2 For professionals #professionals-title', `title: ${r.title}`);
+      assert(r.lead === 'Two ways to work with Bounce Back Fitness.', `lead: ${r.lead}`);
+      assert(JSON.stringify(r.items) === JSON.stringify([
+        ['Physical therapists and chiropractors', 'Refer your discharged patients to us for a plan and guidance.'],
+        ['Gym owners and fitness professionals', 'Talk to us about BBF certification. We train and certify your staff for your location.'],
+      ]), `items: ${JSON.stringify(r.items)}`);
+      assert(r.ask.text === 'Ask about referrals or certification' && r.ask.href === '#contact-form' && r.ask.prefill === 'Professional referrals or BBF certification', `link: ${JSON.stringify(r.ask)}`);
+      assert(r.ask.height >= 44, `link hit height: ${r.ask.height}`);
+      assert(r.call.text === 'Or call Phillip Clermont at (732) 596-7658.' && r.call.href === 'tel:+17325967658', `call line: ${JSON.stringify(r.call)}`);
+      assert(r.call.height >= 44, `call hit height: ${r.call.height}`);
+      await page.click('#professionals .pros__ask a');
+      await sleep(1000);
+      const s = await prefillState(page);
+      assert(s.ticked === 'Professional referrals or BBF certification', `ticked: ${s.ticked}`);
+      assert(s.focus === 'interest=Professional referrals or BBF certification', `focus on: ${s.focus}`);
+      assert(s.legendTop >= s.header, `Interested in legend ${s.legendTop} under header ${s.header}`);
+      assert(mock.posts.length === 0, `requests: ${mock.posts.length}`);
+    });
+    await run(browser, {}, async ({ page, mock }) => {
+      await fillAll(page);
+      await page.locator('label.chip', { hasText: 'Professional referrals or BBF certification' }).click();
+      await submit(page);
+      await waitForStatus(page);
+      assert(mock.posts.length === 1, `requests: ${mock.posts.length}`);
+      const message = new URLSearchParams(mock.posts[0].postData()).get(KEYS.message);
+      assert(message === 'Interested in: Professional referrals or BBF certification\n\n' + TYPED.message, `message: ${JSON.stringify(message)}`);
+      const bookShown = await page.evaluate(() => getComputedStyle(document.querySelector('.contact__status-book')).display !== 'none');
+      assert(!bookShown, 'the booking sentence shows after a message about professionals only');
+    });
+  }],
+
+  ['P3-67 none of these words is on the home page (body text and JSON-LD) or the 404 page: "20%", "patent", "CrossFit", "Les Mills", "GameChanger", "Factory Fitness", "bonus", "wristband"', async (browser) => {
+    const banned = ['20%', 'patent', 'CrossFit', 'Les Mills', 'GameChanger', 'Factory Fitness', 'bonus', 'wristband'];
+    for (const path of ['', '404.html']) {
+      await run(browser, { path }, async ({ page }) => {
+        const text = await page.evaluate(() => document.body.textContent + ' ' + [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => s.textContent).join(' '));
+        const found = banned.filter((w) => text.toLowerCase().includes(w.toLowerCase()));
+        assert(found.length === 0, `${path || 'index.html'}: found ${found.join(', ')}`);
+      });
+    }
+  }],
+
+  ['P3-75 meta description is exactly the new sentence', async (browser) => {
+    await run(browser, {}, async ({ page }) => {
+      const d = await page.evaluate(() => document.querySelector('meta[name="description"]').getAttribute('content'));
+      assert(d === 'Corrective exercise, functional training and personalized coaching in Woodbridge and Metuchen, NJ. Small-group, personal and team training. Book a complimentary 45-minute trial session.', `meta description: ${d}`);
+    });
   }],
 
 ];

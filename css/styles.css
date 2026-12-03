@@ -159,6 +159,23 @@ button { font: inherit; color: inherit; }
   }
 }
 
+/* A section in two parts from 64rem, as Programs and Contact are: the title and lead in columns 1 to 5, the rest
+   in 7 to 12. Below 64rem the second part follows the first, one large gap down. */
+.split__body {
+  margin-top: var(--s-12);
+}
+
+@media (min-width: 64rem) {
+  .split__intro {
+    grid-column: 1 / 6;
+  }
+
+  .split__body {
+    grid-column: 7 / 13;
+    margin-top: 0;
+  }
+}
+
 /* Anchors clear the header through html's scroll-padding-top only; no scroll-margin here, or the offset counts twice. */
 .section {
   padding-block: var(--section-y);
@@ -208,6 +225,11 @@ button { font: inherit; color: inherit; }
   text-wrap: pretty;
 }
 
+/* A label in the muted text colour: the short line that goes with a heading (All ages, Owner). */
+.label--muted {
+  color: var(--fg-muted);
+}
+
 .lead {
   font-size: 1.1875rem;
   font-weight: 400;
@@ -219,6 +241,28 @@ button { font: inherit; color: inherit; }
 
 @media (min-width: 48rem) {
   .lead { font-size: 1.25rem; }
+}
+
+/* A list of short items: a hairline above each item and one closing the list. */
+.rows {
+  border-bottom: 1px solid var(--rule-c);
+}
+
+.rows__item {
+  padding-block: var(--s-6);
+  border-top: 1px solid var(--rule-c);
+}
+
+.rows__item h3 {
+  margin-bottom: var(--s-3);
+}
+
+/* Short texts set in a narrow column: no single word alone on a last line, where the browser can avoid it. */
+.plan__person dd,
+.rows__item p,
+.fit .split__intro p,
+.about__credits li {
+  text-wrap: pretty;
 }
 
 /* The form's status line is hidden while it is empty, so it takes no gap in the form. */
@@ -892,16 +936,21 @@ button { font: inherit; color: inherit; }
   color: var(--fg-muted);
 }
 
-/* The call line under the trial line: a small muted sentence with a link in the panel's text colour. The link's
-   padding is cancelled by its negative margin, so the line keeps its place and its 44px hit area is still there. */
-.hero__call {
+/* The call line: under the hero's trial line, under the 30+ Fit button and under the For professionals link. A small
+   muted sentence with a link in the surface's text colour. The link's padding is cancelled by its negative margin,
+   so the line keeps its place and its 44px hit area is still there. */
+.hero__call,
+.fit__call,
+.pros__call {
   max-width: 40ch;
   margin-top: var(--s-2);
   font-size: var(--fs-small);
   color: var(--fg-muted);
 }
 
-.hero__call a {
+.hero__call a,
+.fit__call a,
+.pros__call a {
   display: inline-block;
   padding-block: .9rem;
   margin-block: -.9rem;
@@ -961,7 +1010,8 @@ button { font: inherit; color: inherit; }
 
 .plan__title,
 .plan__claim,
-.plan__steps {
+.plan__steps,
+.plan__who {
   grid-column: 1 / -1;
 }
 
@@ -988,10 +1038,76 @@ button { font: inherit; color: inherit; }
   text-wrap: balance;
 }
 
+/* Who we train: three kinds of client, one under another, and side by side from 48rem. There the three columns
+   use the page grid's gap, so they start on its columns 1, 5 and 9, like the About numbers. */
+.plan__who {
+  margin-top: var(--s-16);
+}
+
+.plan__who h3 {
+  margin-bottom: var(--s-2);
+}
+
+.plan__people {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-6) var(--gap);
+  margin-top: var(--s-6);
+}
+
+.plan__person dt {
+  margin-bottom: var(--s-2);
+}
+
+@media (min-width: 48rem) {
+  .plan__people {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (min-width: 64rem) {
   .plan__lead {
     grid-column: 1 / 8;
   }
+}
+
+/* ---------- 30+ Fit ---------- */
+
+/* The program's name is set like the About numerals. Each keeps its own size. */
+.fit__title,
+.stats__value {
+  font-weight: 900;
+  font-stretch: 125%;
+  line-height: 1;
+  letter-spacing: -.01em;
+}
+
+/* Capped by the screen width, so the name stays on one line at 320px and at large text sizes. */
+.fit__title {
+  margin: var(--s-3) 0 var(--s-6);
+  font-size: min(var(--fs-stat), 13vw);
+}
+
+/* The 30+ Fit facts and the owner's credentials (About): two plain lists, each closed by a hairline. Their lines
+   take the rule of the programs' focus list, below. */
+.fit__facts,
+.about__credits {
+  margin-top: var(--s-6);
+  border-bottom: 1px solid var(--rule-c);
+}
+
+/* Here the price list opens the right-hand part, so it has no gap above it. */
+.fit .prices {
+  margin-top: 0;
+}
+
+.fit__cta {
+  margin-top: var(--s-8);
+}
+
+/* The call line sits under the button, not under a trial line. */
+.fit__call {
+  margin-top: var(--s-4);
 }
 
 /* ---------- Programs ---------- */
@@ -1001,7 +1117,9 @@ button { font: inherit; color: inherit; }
   font-weight: 700;
 }
 
-.programs__focus-list li {
+.programs__focus-list li,
+.fit__facts li,
+.about__credits li {
   padding-block: var(--s-3);
   border-top: 1px solid var(--rule-c);
 }
@@ -1024,12 +1142,15 @@ button { font: inherit; color: inherit; }
   color: var(--fg-muted);
 }
 
-/* The text link that ends a program's entry. Inline padding widens the hit area and leaves the line where it is. */
-.programs__ask {
+/* The text link that ends a program's entry, and the one that ends For professionals. Inline padding widens the
+   hit area and leaves the line where it is. */
+.programs__ask,
+.pros__ask {
   margin-top: var(--s-4);
 }
 
-.programs__ask a {
+.programs__ask a,
+.pros__ask a {
   padding-block: .9rem;
 }
 
@@ -1361,11 +1482,6 @@ button { font: inherit; color: inherit; }
 
 /* ---------- About ---------- */
 
-.about__columns {
-  display: grid;
-  row-gap: var(--s-12);
-}
-
 /* The studio's belief, under the title and above the mission. */
 .about__lead {
   margin-bottom: var(--s-12);
@@ -1375,13 +1491,14 @@ button { font: inherit; color: inherit; }
   margin-bottom: var(--s-4);
 }
 
-/* A quote from the owner, in the lead style, with its attribution below. */
-.about__quote {
-  margin-top: var(--s-12);
+/* The owner's name sits above his label and his quote. */
+.about__owner h3 {
+  margin-bottom: var(--s-3);
 }
 
-.about__quote figcaption {
-  margin-top: var(--s-3);
+/* A quote from the owner, in the lead style, under his name. */
+.about__quote {
+  margin-top: var(--s-6);
 }
 
 .stats {
@@ -1403,11 +1520,7 @@ button { font: inherit; color: inherit; }
 
 .stats__value {
   font-size: min(var(--fs-stat), 22vw);  /* a numeral never wider than the screen allows (only very large text is capped) */
-  font-weight: 900;
-  font-stretch: 125%;
-  line-height: 1;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -.01em;
 }
 
 /* Three equal columns from 48rem, divided by vertical rules. */
@@ -1597,6 +1710,11 @@ button { font: inherit; color: inherit; }
   gap: var(--s-2);
 }
 
+/* The last chip takes the whole row, so no chip sits alone in half a row. */
+.chip--wide {
+  grid-column: 1 / -1;
+}
+
 /* Large text: the box sits above the label, so the label has the chip's full width and whole words stay on a line. */
 @media (max-width: 18.9375rem) {
   .chips {
@@ -1728,6 +1846,14 @@ button { font: inherit; color: inherit; }
     grid-column: 7 / 13;
     margin-top: 0;
   }
+}
+
+/* ---------- For professionals ---------- */
+
+/* The title's long word is wider than a 320px screen at the usual title size. Below about 334px the title is a
+   little smaller, so the word stays whole. It never goes under 1.5rem: at large text sizes it breaks like any title. */
+.pros__title {
+  font-size: clamp(1.5rem, 7.8vw, var(--fs-h2));
 }
 
 /* ---------- Footer ---------- */
