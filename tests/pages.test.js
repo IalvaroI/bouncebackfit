@@ -1,10 +1,11 @@
-// Checks for the six pages and the 404 page: Part 4 of the spec (P3-79 to P3-89).
+// Checks for the six pages and the 404 page: Part 4 of the spec (P3-79 to P3-90).
 // Run with the site on http://localhost:8799/
 //   python3 -m http.server 8799      (from the repository root, in another terminal)
 //   node tests/pages.test.js
 // Every request to a host other than localhost is aborted, counted, and fails the run. Requests to the Google Form
 // (**/formResponse) are answered here and never leave the machine. The sizes and type styles in BLOCKS are fixed
 // values for 390 and 1440 wide, and those in TRIAL_QUESTION for 1200, 1280 and 1440 wide. This check reads no other site.
+// P3-90 walks the header from 320 to 1600 wide: the logo keeps its size, and the name shows from 48rem on one line.
 // Prints one line per check; exits 1 if any check fails.
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -26,12 +27,17 @@ function line(n, ok, text) {
 
 // Opens the page in a fresh context and runs `body` with the page, the response and `log`. `log` collects page
 // errors, console errors (not the aborted outside requests, which `stray` counts) and local responses of 400 or more.
+// opts.fontSize sets the browser's default text size in px; opts.js === false turns JavaScript off.
 async function run(browser, opts, body) {
-  const ctx = await browser.newContext({ viewport: { width: opts.width || 1440, height: 900 }, reducedMotion: 'reduce' });
+  const ctx = await browser.newContext({ viewport: { width: opts.width || 1440, height: 900 }, reducedMotion: 'reduce', javaScriptEnabled: opts.js !== false });
   try {
     await ctx.route((url) => !/^(localhost|127\.0\.0\.1)$/.test(url.hostname), (route) => { stray.push(route.request().url()); route.abort(); });
     const page = await ctx.newPage();
     page.setDefaultTimeout(5000);
+    if (opts.fontSize) {  // as tests/form.test.js sets it, before the page loads
+      const cdp = await ctx.newCDPSession(page);
+      await cdp.send('Page.setFontSizes', { fontSizes: { standard: opts.fontSize, fixed: Math.round(opts.fontSize * 13 / 16) } });
+    }
     const log = { errors: [], badResponses: [] };
     page.on('pageerror', (e) => log.errors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('ERR_FAILED')) log.errors.push(m.text()); });
@@ -883,6 +889,86 @@ const checks = [
       }
     }
     assert(bad.length === 0, bad.join('; '));
+  }],
+
+  ['P3-90 header at every width: the logo keeps its size, the name shows from 48rem on one line, and nothing overlaps or leaves the screen (16px and 24px text, with and without JavaScript)', async (browser) => {
+    const widthsOf = (from, to, extra) => [...new Set([...extra, ...Array.from({ length: Math.floor((to - from) / 8) + 1 }, (_, i) => from + 8 * i)])];
+    const w16 = widthsOf(320, 1440, [479, 480, 767, 768, 1023, 1024]);
+    const w24 = widthsOf(320, 1600, [719, 720, 1151, 1152, 1535, 1536]);
+    const cases = [
+      { path: '/', fontSize: 16, js: true, widths: w16 },
+      { path: '/programs/', fontSize: 16, js: true, widths: w16 },
+      { path: '/404.html', fontSize: 16, js: true, widths: w16 },
+      { path: '/', fontSize: 24, js: true, widths: w24 },
+      { path: '/', fontSize: 16, js: false, widths: w16 },
+    ];
+    // One read of the header at the current width: numbers only, the box of each row item with its centre line.
+    const measure = () => {
+      const cs = (el) => getComputedStyle(el);
+      const shown = (el) => !!el && cs(el).display !== 'none';
+      const boxOf = (el) => el.getBoundingClientRect();
+      const logo = document.querySelector('.site-header__logo');
+      const name = document.querySelector('.site-header__name');
+      const brand = document.querySelector('.site-header__brand');
+      const rem = parseFloat(cs(document.documentElement).fontSize);
+      const items = [{ name: 'brand', el: brand }];
+      for (const [label, sel] of [['button', '.site-header__cta'], ['Menu', '.nav-toggle'], ['nav', 'nav.site-nav']]) {
+        const el = document.querySelector(sel);
+        if (shown(el) && boxOf(el).width > 0) items.push({ name: label, el });
+      }
+      return {
+        innerWidth: window.innerWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+        rem,
+        logoW: boxOf(logo).width,
+        logoH: boxOf(logo).height,
+        logoWant: parseFloat(cs(logo).height) * 58 / 40,
+        nameShown: shown(name) ? 1 : 0,
+        nameWant: window.innerWidth >= 48 * rem ? 1 : 0,
+        nameH: shown(name) ? boxOf(name).height : 0,
+        nameLine: shown(name) ? parseFloat(cs(name).lineHeight) : 0,
+        nameOver: shown(name) ? boxOf(name).right - boxOf(brand).right : 0,
+        items: items.map(({ name: n, el }) => { const b = boxOf(el); return { name: n, l: b.left, r: b.right, c: (b.top + b.bottom) / 2 }; }),
+      };
+    };
+    const bad = [];
+    for (const c of cases) {
+      const tag = `${c.path} ${c.fontSize}px js:${c.js ? 'on' : 'off'}`;
+      await run(browser, { path: c.path, fontSize: c.fontSize, js: c.js }, async ({ page }) => {
+        for (const width of c.widths) {
+          const where = `${tag} ${width}`;
+          const fail = (msg) => bad.push(`${where}: ${msg}`);
+          await page.setViewportSize({ width, height: 900 });  // no reload
+          // Reading the boxes lays the page out at the new width. No animation frame is awaited: with JavaScript
+          // off the page never runs one.
+          let m = await page.evaluate(measure);
+          for (let tries = 0; m.innerWidth !== width && tries < 20; tries += 1) {
+            await sleep(25);
+            m = await page.evaluate(measure);
+          }
+          if (m.innerWidth !== width) fail(`the window is ${m.innerWidth}px wide, not ${width}`);
+          if (Math.abs(m.logoW - m.logoWant) > 1) fail(`logo ${m.logoW.toFixed(1)}px wide, want ${m.logoWant.toFixed(1)}`);
+          if (m.logoH < 30) fail(`logo ${m.logoH.toFixed(1)}px tall, want at least 30`);
+          if (m.nameShown !== m.nameWant) fail(`name ${m.nameShown ? 'shown' : 'hidden'}, want ${m.nameWant ? 'shown' : 'hidden'} (48rem is ${48 * m.rem}px)`);
+          if (m.nameShown && m.nameH > 1.5 * m.nameLine) fail(`name ${m.nameH.toFixed(1)}px tall, more than one line of ${m.nameLine}px`);
+          if (m.nameShown && m.nameOver > 1) fail(`name ends ${m.nameOver.toFixed(1)}px past the brand`);
+          if (m.scrollWidth > m.innerWidth) fail(`page ${m.scrollWidth}px wide in ${m.innerWidth}px`);
+          if (c.js) {
+            const row = [...m.items].sort((a, b) => a.l - b.l);
+            row.forEach((it, i) => {
+              if (it.l < -0.5 || it.r > m.innerWidth + 0.5) fail(`${it.name} from ${it.l.toFixed(1)} to ${it.r.toFixed(1)} leaves the screen`);
+              if (i > 0 && it.l < row[i - 1].r - 0.5) fail(`${it.name} starts at ${it.l.toFixed(1)}, before ${row[i - 1].name} ends at ${row[i - 1].r.toFixed(1)}`);
+            });
+            const centres = row.map((it) => it.c);
+            const spread = Math.max(...centres) - Math.min(...centres);
+            if (spread > 30) fail(`header items are not in one row (centres ${spread.toFixed(1)}px apart)`);
+          } else {
+            for (const it of m.items) if (it.r > m.innerWidth + 0.5) fail(`${it.name} ends at ${it.r.toFixed(1)}, past the screen`);
+          }
+        }
+      });
+    }
+    assert(bad.length === 0, `${bad.length} header failures, first 6: ${bad.slice(0, 6).join(' | ')}`);
   }],
 ];
 

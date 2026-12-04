@@ -1293,7 +1293,7 @@ const checks = [
     }
   }],
 
-  ['P3-29 print at 816px on every page: every text prints dark; photo, nav, header button, videos, form and Back to top are not printed; the printed items of that page are shown', async (browser) => {
+  ['P3-29 print at 816px and 680px on every page: every text prints dark; photo, nav, header button, videos, form and Back to top are not printed; the logo, the header name and the printed items of that page are shown', async (browser) => {
     const printedBy = {
       '': ['#hero-title', '.hero__lead', '.hero__trial', '#plan-title', '.plan__steps', '.plan__who'],
       [PROGRAMS]: ['#fit-title', '.programs__item', '.start__title', '.start__text'],
@@ -1302,8 +1302,9 @@ const checks = [
       [CONTACT]: ['.contact__details', 'a[href^="mailto:"]'],
       [PROFESSIONALS]: ['#professionals-title'],
     };
-    for (const [path, own] of Object.entries(printedBy)) {
-      await run(browser, { width: 816, height: 1056, path }, async ({ page }) => {
+    // 816px is Letter paper edge to edge. 680px is the printable width of A4 inside the 1.5cm page margins.
+    for (const width of [816, 680]) for (const [path, own] of Object.entries(printedBy)) {
+      await run(browser, { width, height: 1056, path }, async ({ page }) => {
         await page.emulateMedia({ media: 'print' });
         const r = await page.evaluate((printed) => {
           const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
@@ -1321,10 +1322,10 @@ const checks = [
             return !el || !shown(el);
           });
           return { light, notPrinted, missing };
-        }, ['.site-header__brand', '.site-footer__list a[href^="mailto:"]', ...own]);
-        assert(r.light.length === 0, `light text on white: ${r.light.join(', ')}`);
-        assert(r.notPrinted.length === 0, `still shown in print: ${r.notPrinted.join(', ')}`);
-        assert(r.missing.length === 0, `missing from print: ${r.missing.join(', ')}`);
+        }, ['.site-header__logo', '.site-header__name', '.site-footer__list a[href^="mailto:"]', ...own]);
+        assert(r.light.length === 0, `${width}: light text on white: ${r.light.join(', ')}`);
+        assert(r.notPrinted.length === 0, `${width}: still shown in print: ${r.notPrinted.join(', ')}`);
+        assert(r.missing.length === 0, `${width}: missing from print: ${r.missing.join(', ')}`);
       });
     }
   }],
