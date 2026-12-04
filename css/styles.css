@@ -577,17 +577,23 @@ button { font: inherit; color: inherit; }
   display: inline-flex;
   align-items: center;
   gap: var(--s-3);
-  flex: none;            /* the logo keeps its natural width; the brand shrinks only where the name can wrap */
-  min-width: 0;          /* the name may wrap to two lines between 30rem and 40rem */
+  flex: none;
+  min-width: 0;          /* from 48rem the brand may shrink, and then only the name wraps */
   min-height: var(--hit);
   color: var(--ink);
   text-decoration: none;
 }
 
-@media (min-width: 30rem) {
+@media (min-width: 48rem) {
   .site-header__brand {
     flex: 0 1 auto;
   }
+}
+
+/* The logo keeps its size at every width. Without this the row can squeeze it, down to nothing, because an image
+   with a percentage max-width has no minimum width of its own. */
+.site-header__brand picture {
+  flex: none;
 }
 
 .site-header__logo {
@@ -595,11 +601,12 @@ button { font: inherit; color: inherit; }
   height: 2.5rem;
 }
 
+/* The name shows from 48rem, where it fits on one line beside the logo, the booking button and the Menu button. */
 .site-header__name {
   display: none;
 }
 
-@media (min-width: 30rem) {
+@media (min-width: 48rem) {
   .site-header__name { display: block; }
 }
 
@@ -2026,6 +2033,9 @@ button { font: inherit; color: inherit; }
 
   .site-header,
   .js .site-header { position: static; }
+
+  /* The header prints the logo and the name on paper of any width: nothing else is in its row. */
+  .site-header__name { display: block; }
 
   /* Not printed: photo and scrim, skip link, menu and its button, header booking button, videos and their
      captions, the form and its note, the sent panel's button, and "Back to top" in the footer. */
