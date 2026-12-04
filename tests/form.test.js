@@ -1,6 +1,11 @@
-// Checks for the contact form, the menu and the videos. Run with the site on http://localhost:8799/
+// Checks for the six-page site: the contact form, the menu, the header and footer, the trial panel, the videos,
+// and the text and layout of the home, programs, testimonials, about, contact and professionals pages.
+// Run with the site on http://localhost:8799/
 //   python3 -m http.server 8799      (from the repository root, in another terminal)
 //   node tests/form.test.js
+// Each check opens the page where its subject lives. run() takes that page as opts.path (the constants below).
+// Checks of the header, menu, footer and trial panel run on the home page and on an inner page (runEach, SITE).
+// A link from another page to the form (/contact/?interest=...) ticks its box on load; the script moves no focus.
 // Every request to the business's live Google Form is intercepted with page.route and answered here. Nothing is
 // submitted for real: any request to a host other than localhost is aborted, counted, and fails the run.
 // Prints one line per check; exits 1 if any check fails.
@@ -9,6 +14,13 @@ const fs = require('fs');
 const path = require('path');
 
 const BASE = 'http://localhost:8799/';
+// The pages of the site as run() takes them. '' is the home page.
+const PROGRAMS = 'programs/';
+const TESTIMONIALS = 'testimonials/';
+const ABOUT = 'about/';
+const CONTACT = 'contact/';
+const PROFESSIONALS = 'professionals/';
+const SITE = ['', PROGRAMS];  // the home page and one inner page, for checks of the header, menu and footer
 const ACTION = 'https://docs.google.com/forms/d/e/1FAIpQLSfYNRjC6H5EDgg_xbiiTv475G62DnCZYwsOBzl3vP2gJT2CQQ/formResponse';
 const KEYS = { name: 'entry.905721507', phone: 'entry.1692199221', email: 'entry.1822418800', message: 'entry.551424707' };
 const IDS = ['contact-name', 'contact-phone', 'contact-email', 'contact-message'];
@@ -49,10 +61,15 @@ async function run(browser, opts, body) {
       return route.fulfill({ status: 200, contentType: 'text/html', body: '' });
     });
     await page.goto(BASE + (opts.path || ''), { waitUntil: 'load' });  // opts.path: another page of the site, e.g. 404.html
-    await body({ page, mock });
+    await body({ page, mock, path: opts.path || '' });
   } finally {
     await ctx.close();
   }
+}
+
+// Runs the same check on each page in turn; the options are the same apart from the path.
+async function runEach(browser, paths, opts, body) {
+  for (const path of paths) await run(browser, { ...opts, path }, body);
 }
 
 async function fillAll(page, over = {}) {
@@ -70,24 +87,25 @@ async function waitForStatus(page) {
   await page.waitForSelector('.contact__status:not([hidden])');
 }
 
-// Where a prefill link leaves the visitor: the box it ticked has focus, and the legend of its group is below the header.
-const prefillState = (page) => page.evaluate(() => {
-  const box = document.activeElement;
-  const set = box.closest('fieldset');
-  const legend = set ? set.querySelector('legend').getBoundingClientRect() : { top: -1, bottom: -1 };
+// Where a link from another page leaves the visitor on the form: the address, the ticked boxes, and whether a box
+// has focus (it should not: the script moves no focus on arrival; the browser's jump to #contact-form may).
+const arrivalState = (page) => page.evaluate(() => {
+  const legend = document.querySelector('input[name="interest"]').closest('fieldset').querySelector('legend').getBoundingClientRect();
   return {
-    focus: `${box.name}=${box.value}`,
-    ticked: [...document.querySelectorAll('input[type="checkbox"]:checked')].map((i) => i.value).join(),
+    address: location.pathname + location.search + location.hash,
+    ticked: [...document.querySelectorAll('input[name="interest"]:checked')].map((i) => i.value).join(),
+    boxFocused: document.activeElement.type === 'checkbox',
     legendTop: legend.top,
     legendBottom: legend.bottom,
     header: document.querySelector('.site-header').getBoundingClientRect().bottom,
     viewport: innerHeight,
   };
 });
+const legendInView = (s) => s.legendTop >= s.header && s.legendBottom <= s.viewport;  // the group is below the header
 
 const checks = [
   ['empty submit: four messages, aria-invalid on all four, focus on Name, no request', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       await submit(page);
       await settle();
       const r = await page.evaluate((ids) => ({
@@ -103,7 +121,7 @@ const checks = [
   }],
 
   ['invalid e-mail only: just the e-mail message', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       await fillAll(page, { email: 'dana@' });
       await submit(page);
       await settle();
@@ -115,7 +133,7 @@ const checks = [
   }],
 
   ['valid submit, no picker: one POST to ACTION with the four entry keys and typed values', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       await fillAll(page);
       await submit(page);
       await waitForStatus(page);
@@ -132,7 +150,7 @@ const checks = [
   }],
 
   ['valid submit with Location Metuchen and Interested in Team Training: message prefixed', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       await fillAll(page);
       await page.locator('label.chip', { hasText: 'Metuchen' }).click();
       await page.locator('label.chip', { hasText: 'Team Training' }).click();
@@ -146,7 +164,7 @@ const checks = [
   }],
 
   ['two locations checked: the message lists both, in page order, whatever the click order', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       await fillAll(page);
       await page.locator('label.chip', { hasText: 'Metuchen' }).click();
       await page.locator('label.chip', { hasText: 'Woodbridge' }).click();
@@ -160,7 +178,7 @@ const checks = [
   }],
 
   ['success: status block with role=status is focused, form hidden (not removed); double click sends one request', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       mock.delay = 400;
       await fillAll(page);
       await page.dblclick('form.form .form__submit');
@@ -180,7 +198,7 @@ const checks = [
   }],
 
   ['failure (network error): alert with phone and mailto, values kept, button enabled, retry succeeds', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       mock.mode = 'abort';
       await fillAll(page);
       await submit(page);
@@ -211,7 +229,7 @@ const checks = [
   }],
 
   ['honeypot filled: success state shown, zero requests', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       await fillAll(page);
       await page.evaluate(() => { document.querySelector('input[name="company"]').value = 'Bot Ltd'; });
       await submit(page);
@@ -221,20 +239,22 @@ const checks = [
     });
   }],
 
-  ['prefill link selects Team Training; focus goes to that box and its legend is in view below the header', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
-      await page.click('a[data-prefill-interest="Team Training"]');
+  ['Programs: "Ask about Team Training" opens the form at its address with Team Training ticked; no box takes focus; the group is in view below the header', async (browser) => {
+    await run(browser, { path: PROGRAMS }, async ({ page }) => {
+      await page.click('.programs__ask a');
+      await page.waitForURL('**/contact/**');
       await sleep(1000);
-      const b = await prefillState(page);
-      assert(b.ticked === 'Team Training', `after Team Training link: ${b.ticked}`);
-      assert(b.focus === 'interest=Team Training', `focus on: ${b.focus}`);
-      assert(b.legendTop >= b.header && b.legendBottom <= b.viewport, `Interested in legend ${b.legendTop}-${b.legendBottom} not in view below header ${b.header}`);
+      const s = await arrivalState(page);
+      assert(s.address === '/contact/?interest=Team%20Training#contact-form', `address: ${s.address}`);
+      assert(s.ticked === 'Team Training', `ticked: ${s.ticked}`);
+      assert(!s.boxFocused, 'a box has focus; the script should not move it');
+      assert(legendInView(s), `Interested in legend ${s.legendTop}-${s.legendBottom} not in view below header ${s.header}`);
     });
   }],
 
   ['keyboard only: every box is a Tab stop in visual order, arrows do nothing, Enter in a text field submits', async (browser) => {
     // Each checkbox is its own Tab stop; arrow keys neither move focus nor check a box.
-    await run(browser, {}, async ({ page }) => {
+    await run(browser, { path: CONTACT }, async ({ page }) => {
       await page.focus('.contact__intro .contact__row:last-child .contact__directions');
       await page.keyboard.press('Tab');
       const first = await page.evaluate(() => document.activeElement.name + ':' + document.activeElement.value);
@@ -251,7 +271,7 @@ const checks = [
       assert(spaced, 'Space did not check Metuchen');
     });
     // Full traversal: every control in order, typing as we go, then Enter in Email submits.
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       await page.focus('.contact__intro .contact__row:last-child .contact__directions');
       const order = [];
       const boxes = [];
@@ -288,7 +308,7 @@ const checks = [
   }],
 
   ['JavaScript disabled: form posts to ACTION by POST, four named controls exist, pickers hidden', async (browser) => {
-    await run(browser, { js: false }, async ({ page, mock }) => {
+    await run(browser, { js: false, path: CONTACT }, async ({ page, mock }) => {
       const r = await page.evaluate((keys) => {
         const form = document.querySelector('#contact form');
         const pickers = document.querySelector('.form__pickers');
@@ -308,7 +328,7 @@ const checks = [
   }],
 
   ['keyboard: focus stays on Send Message while sending (repeat Enter ignored), and after a failed send', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       mock.mode = 'hang';
       await fillAll(page);
       await page.focus('form.form .form__submit');
@@ -322,7 +342,7 @@ const checks = [
       await settle();
       assert(mock.posts.length === 1, `requests after repeat Enter: ${mock.posts.length}`);
     });
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       mock.mode = 'abort';
       await fillAll(page);
       await page.focus('form.form .form__submit');
@@ -334,7 +354,7 @@ const checks = [
   }],
 
   ['request that never answers: after 20 seconds the alert shows, the button is restored and every value is kept', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       mock.mode = 'hang';
       await fillAll(page);
       await submit(page);
@@ -352,7 +372,7 @@ const checks = [
   }],
 
   ['checkboxes: a second click clears a box, Space toggles, the message gets only the boxes still checked', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       await fillAll(page);
       const checked = (name) => page.evaluate((n) => [...document.querySelectorAll('input[name="' + n + '"]:checked')].map((i) => i.value).join(), name);
       await page.locator('label.chip', { hasText: 'Woodbridge' }).click();
@@ -373,7 +393,7 @@ const checks = [
   }],
 
   ['JavaScript disabled: a native submit sends exactly the four entry keys, never the honeypot', async (browser) => {
-    await run(browser, { js: false }, async ({ page, mock }) => {
+    await run(browser, { js: false, path: CONTACT }, async ({ page, mock }) => {
       await fillAll(page);
       const sent = page.waitForRequest('**/formResponse');
       await submit(page);
@@ -384,18 +404,20 @@ const checks = [
     });
   }],
 
-  ['script still runs where MediaQueryList.addEventListener is missing: pickers shown, video tile loads', async (browser) => {
-    await run(browser, { oldMQ: true }, async ({ page }) => {
-      await page.route(/youtube-nocookie\.com/, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '' }));
+  ['script still runs where MediaQueryList.addEventListener is missing: pickers shown on the contact page, video tile loads on the testimonials page', async (browser) => {
+    await run(browser, { oldMQ: true, path: CONTACT }, async ({ page }) => {
       const pickers = await page.evaluate(() => getComputedStyle(document.querySelector('.form__pickers')).display);
       assert(pickers !== 'none', `pickers display: ${pickers}`);
+    });
+    await run(browser, { oldMQ: true, path: TESTIMONIALS }, async ({ page }) => {
+      await page.route(/youtube-nocookie\.com/, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '' }));
       await page.click('a.yt-lite');
       await page.waitForSelector('iframe.yt-lite__frame', { timeout: 5000 });
     });
   }],
 
   ['phone: empty says so; fewer than ten digits gets the area-code message; punctuation, a country code and an extension are sent as typed', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       await fillAll(page, { phone: '' });
       await submit(page);
       await settle();
@@ -404,7 +426,7 @@ const checks = [
       assert(mock.posts.length === 0, `requests: ${mock.posts.length}`);
     });
     for (const phone of ['call me maybe', '555-0100']) {  // no digits, and seven digits
-      await run(browser, {}, async ({ page, mock }) => {
+      await run(browser, { path: CONTACT }, async ({ page, mock }) => {
         await fillAll(page, { phone });
         await submit(page);
         await settle();
@@ -418,7 +440,7 @@ const checks = [
       });
     }
     for (const phone of ['+1 (732) 555-0100', '732-555-0100 ext. 12', '+44 20 7946 0958']) {
-      await run(browser, {}, async ({ page, mock }) => {
+      await run(browser, { path: CONTACT }, async ({ page, mock }) => {
         await fillAll(page, { phone });
         await submit(page);
         await waitForStatus(page);
@@ -429,7 +451,7 @@ const checks = [
   }],
 
   ['JavaScript on: browser checks are off (noValidate); Name capitalises words; Enter moves on from Name, Phone and Email', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+    await run(browser, { path: CONTACT }, async ({ page }) => {
       const r = await page.evaluate(() => ({
         noValidate: document.querySelector('form.form').noValidate,
         name: [document.getElementById('contact-name').getAttribute('autocapitalize'), document.getElementById('contact-name').getAttribute('enterkeyhint')],
@@ -442,28 +464,30 @@ const checks = [
   }],
 
   ['JavaScript disabled: an empty submit is stopped by the browser; nothing is posted and the page stays', async (browser) => {
-    await run(browser, { js: false }, async ({ page, mock }) => {
+    await run(browser, { js: false, path: CONTACT }, async ({ page, mock }) => {
       const r = await page.evaluate(() => ({ novalidate: document.querySelector('form.form').hasAttribute('novalidate'), valid: document.querySelector('form.form').checkValidity() }));
       assert(!r.novalidate, 'novalidate is still in the markup');
       assert(!r.valid, 'empty form reports valid');
       await submit(page);
       await settle();
       assert(mock.posts.length === 0, `requests: ${mock.posts.length}`);
-      assert(page.url() === BASE, `page moved to ${page.url()}`);
+      assert(page.url() === BASE + CONTACT, `page moved to ${page.url()}`);
     });
   }],
 
-  ['JavaScript disabled: video links open YouTube in a new tab and say so in their name', async (browser) => {
-    await run(browser, { js: false }, async ({ page }) => {
-      const r = await page.evaluate(() => [...document.querySelectorAll('a.yt-lite')].map((a) => ({ target: a.target, rel: a.rel, name: a.textContent.replace(/\s+/g, ' ').trim() })));
-      assert(r.length === 5, `video links: ${r.length}`);
-      assert(r.every((x) => x.target === '_blank' && /noopener/.test(x.rel)), `target/rel: ${JSON.stringify(r)}`);
-      assert(r.every((x) => /^Play video on YouTube: .+ \(opens in a new tab\)$/.test(x.name)), `names: ${JSON.stringify(r.map((x) => x.name))}`);
-    });
+  ['JavaScript disabled: video links open YouTube in a new tab and say so in their name (home: the hero and the first story; testimonials: all four)', async (browser) => {
+    for (const [path, count] of [['', 2], [TESTIMONIALS, 4]]) {
+      await run(browser, { js: false, path }, async ({ page }) => {
+        const r = await page.evaluate(() => [...document.querySelectorAll('a.yt-lite')].map((a) => ({ target: a.target, rel: a.rel, name: a.textContent.replace(/\s+/g, ' ').trim() })));
+        assert(r.length === count, `${path || 'home'} video links: ${r.length}`);
+        assert(r.every((x) => x.target === '_blank' && /noopener/.test(x.rel)), `target/rel: ${JSON.stringify(r)}`);
+        assert(r.every((x) => /^Play video on YouTube: .+ \(opens in a new tab\)$/.test(x.name)), `names: ${JSON.stringify(r.map((x) => x.name))}`);
+      });
+    }
   }],
 
   ['video, started from the keyboard: "Loading video…" shows until the frame loads; the frame keeps focus with a visible ring', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+    await run(browser, { path: TESTIMONIALS }, async ({ page }) => {
       await page.route(/youtube-nocookie\.com/, async (route) => {
         await sleep(1000);
         return route.fulfill({ status: 200, contentType: 'text/html', body: '' });
@@ -484,7 +508,7 @@ const checks = [
   }],
 
   ['video, started with the mouse: the frame takes focus but gets no ring', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+    await run(browser, { path: TESTIMONIALS }, async ({ page }) => {
       await page.route(/youtube-nocookie\.com/, async (route) => {
         await sleep(1000);
         return route.fulfill({ status: 200, contentType: 'text/html', body: '' });
@@ -503,8 +527,8 @@ const checks = [
     });
   }],
 
-  ['menu at 640x400: tabbing past Contact closes the panel, and focus lands on the hero button, not under the panel', async (browser) => {
-    await run(browser, { width: 640, height: 400 }, async ({ page }) => {
+  ['menu at 640x400: tabbing past Contact closes the panel, and focus lands on the first control of the page, not under the panel', async (browser) => {
+    await runEach(browser, SITE, { width: 640, height: 400 }, async ({ page, path }) => {
       await page.click('.nav-toggle');
       await page.waitForFunction(() => document.querySelector('.nav-toggle').getAttribute('aria-expanded') === 'true');
       assert(await page.evaluate(() => document.activeElement.textContent.trim()) === 'Programs', 'focus did not move to the first link');
@@ -514,20 +538,24 @@ const checks = [
         const el = document.activeElement;
         const box = el.getBoundingClientRect();
         const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        // The first visible link or button in main: the next control after the menu. The home page's is its hero trial link.
+        const first = [...document.querySelectorAll('main a[href], main button')].find((c) => c.getClientRects().length > 0);
         return {
           expanded: document.querySelector('.nav-toggle').getAttribute('aria-expanded'),
           focus: el.textContent.trim().replace(/\s+/g, ' '),
+          first: el === first,
           covered: !(el.contains(hit) || (hit && hit.contains(el))),
         };
       });
       assert(r.expanded === 'false', `aria-expanded: ${r.expanded}`);
-      assert(r.focus.startsWith('Book a Trial Session'), `focus on: ${r.focus}`);
+      assert(r.first, `focus on: ${r.focus}, not the first control of main`);
+      if (!path) assert(r.focus.startsWith('Book a Trial Session'), `focus on: ${r.focus}`);
       assert(!r.covered, 'the focused control is covered');
     });
   }],
 
   ['menu: the menu button closes an open panel when pressed (focus moving to it does not reopen it)', async (browser) => {
-    await run(browser, { width: 390 }, async ({ page }) => {
+    await runEach(browser, SITE, { width: 390 }, async ({ page }) => {
       await page.click('.nav-toggle');
       await page.waitForFunction(() => document.querySelector('.nav-toggle').getAttribute('aria-expanded') === 'true');
       // A held press: mousedown moves focus to the button, and the focus timer fires before mouseup.
@@ -543,31 +571,31 @@ const checks = [
   }],
 
   ['menu: a tap on the page closes an open panel', async (browser) => {
-    await run(browser, { width: 390 }, async ({ page }) => {
+    await runEach(browser, SITE, { width: 390 }, async ({ page }) => {
       await page.click('.nav-toggle');
       await page.waitForFunction(() => document.querySelector('.nav-toggle').getAttribute('aria-expanded') === 'true');
-      const at = await page.evaluate(() => { const r = document.querySelector('.hero__lead').getBoundingClientRect(); return { x: r.left + 10, y: r.top + 10 }; });
-      await page.mouse.click(at.x, at.y);
+      await page.mouse.click(10, 800);  // the bottom left of an 844px screen: below the open panel, on the page
       await settle();
       const expanded = await page.evaluate(() => document.querySelector('.nav-toggle').getAttribute('aria-expanded'));
       assert(expanded === 'false', `after tap on the page: ${expanded}`);
     });
   }],
 
-  ['prefill link at 390: the ticked box has focus, its legend is below the header, and the box is on screen', async (browser) => {
-    await run(browser, { width: 390, height: 844 }, async ({ page }) => {
-      await page.click('a[data-prefill-interest="Team Training"]');
+  ['link from Programs at 390: the form opens with Team Training ticked, its legend is below the header, and the box is on screen', async (browser) => {
+    await run(browser, { width: 390, height: 844, path: PROGRAMS }, async ({ page }) => {
+      await page.click('.programs__ask a');
+      await page.waitForURL('**/contact/**');
       await sleep(1000);
-      const r = await prefillState(page);
-      assert(r.focus === 'interest=Team Training', `Team Training focus on: ${r.focus}`);
-      assert(r.legendTop >= r.header && r.legendBottom <= r.viewport, `Interested in legend ${r.legendTop}-${r.legendBottom} under header ${r.header}`);
+      const r = await arrivalState(page);
+      assert(r.ticked === 'Team Training', `ticked: ${r.ticked}`);
+      assert(legendInView(r), `Interested in legend ${r.legendTop}-${r.legendBottom} under header ${r.header}`);
       const chip = await page.evaluate(() => document.querySelector('input[value="Team Training"]').nextElementSibling.getBoundingClientRect().bottom);
       assert(chip <= 844, `Team Training chip bottom ${chip} is off screen`);
     });
   }],
 
   ['slow send: the button keeps its width, "Still sending…" appears after 5 s, and it clears when the request then fails', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       mock.mode = 'abortLater';
       mock.delay = 5500;
       await fillAll(page);
@@ -584,24 +612,27 @@ const checks = [
     });
   }],
 
-  ['"Book a Trial Session" in the header, hero and footer is an in-page link to #start, with no new tab (404 page too; the menu copy of it is checked with the large text checks)', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
-      const r = await page.evaluate(() => [...document.querySelectorAll('a')].filter((a) => /Trial Session/.test(a.textContent) && !a.closest('.site-nav')).map((a) => ({
-        where: (a.closest('.hero, .site-header, .site-footer') || { className: 'other' }).className.split(' ')[0],
-        href: a.getAttribute('href'),
-        target: a.getAttribute('target'),
-      })));
-      assert(r.length === 3, `links: ${r.length}`);
-      assert(r.map((x) => x.where).sort().join() === 'hero,site-footer,site-header', `places: ${r.map((x) => x.where)}`);
-      assert(r.every((x) => x.href === '#start' && x.target === null), `links: ${JSON.stringify(r)}`);
-      await page.goto(BASE + '404.html', { waitUntil: 'load' });
+  ['"Book a Trial Session" in the header, hero and footer is an in-page link to #start, with no new tab (the programs page has no hero; the 404 page links to /#start; the menu copy is checked with the large text checks)', async (browser) => {
+    for (const [path, want] of [['', 'hero,site-footer,site-header'], [PROGRAMS, 'site-footer,site-header']]) {
+      await run(browser, { path }, async ({ page }) => {
+        const r = await page.evaluate(() => [...document.querySelectorAll('a')].filter((a) => /Trial Session/.test(a.textContent) && !a.closest('.site-nav')).map((a) => ({
+          where: (a.closest('.hero, .site-header, .site-footer') || { className: 'other' }).className.split(' ')[0],
+          href: a.getAttribute('href'),
+          target: a.getAttribute('target'),
+        })));
+        assert(r.length === want.split(',').length, `${path || 'home'} links: ${r.length}`);
+        assert(r.map((x) => x.where).sort().join() === want, `${path || 'home'} places: ${r.map((x) => x.where)}`);
+        assert(r.every((x) => x.href === '#start' && x.target === null), `links: ${JSON.stringify(r)}`);
+      });
+    }
+    await run(browser, { path: '404.html' }, async ({ page }) => {
       const hrefs = await page.evaluate(() => [...document.querySelectorAll('a')].filter((a) => /Trial Session/.test(a.textContent) && !a.closest('.site-nav')).map((a) => a.getAttribute('href')));
       assert(hrefs.length === 2 && hrefs.every((h) => h === '/#start'), `404 links: ${hrefs}`);
     });
   }],
 
   ['clicking the header "Book a Trial Session" lands on How to start, title below the header, no new tab opens', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+    await runEach(browser, SITE, {}, async ({ page }) => {
       await page.click('.site-header__cta');
       await settle();
       const r = await page.evaluate(() => ({
@@ -619,42 +650,45 @@ const checks = [
     });
   }],
 
-  ['booking page is linked from three places only: How to start (Woodbridge), Contact (Woodbridge), the sent panel', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
-      const places = await page.evaluate(() => [...document.querySelectorAll('a[href^="https://book.squareup.com/"]')].map((a) =>
-        (a.closest('.start') && 'start') || (a.closest('.contact__details') && 'contact') || (a.closest('.contact__status') && 'sent') || 'other'));
-      assert(places.sort().join() === 'contact,sent,start', `booking links: ${places}`);
-    });
+  ['booking page is linked from three places on the contact page (Woodbridge, How to start, the sent panel) and from How to start only on the home and programs pages', async (browser) => {
+    for (const [path, want] of [[CONTACT, 'contact,sent,start'], ['', 'start'], [PROGRAMS, 'start']]) {
+      await run(browser, { path }, async ({ page }) => {
+        const places = await page.evaluate(() => [...document.querySelectorAll('a[href^="https://book.squareup.com/"]')].map((a) =>
+          (a.closest('.start') && 'start') || (a.closest('.contact__details') && 'contact') || (a.closest('.contact__status') && 'sent') || 'other'));
+        assert(places.sort().join() === want, `${path || 'home'} booking links: ${places}`);
+      });
+    }
   }],
 
-  ['How to start: three rows, in order: "Trial session · Woodbridge" with Book online to the booking page; "30+ Fit trial week · $29" with "Ask about 30+ Fit trial week", which ticks 30+ Fit; "A question first?" with Message us to the form. Team Training is not in the panel', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+  ['How to start: three rows, in order: "Trial session · Woodbridge" with Book online to the booking page; "30+ Fit trial week · $29" with "Ask about 30+ Fit trial week", which opens the form with 30+ Fit ticked; "A question first?" with Message us to the form. Team Training is not in the panel (home and programs pages)', async (browser) => {
+    await runEach(browser, SITE, {}, async ({ page, mock }) => {
       const r = await page.evaluate(() => [...document.querySelectorAll('.start__row')].map((row) => {
         const a = row.querySelector('.btn');
         return { label: row.querySelector('dt').textContent, name: a.textContent.replace(/\s+/g, ' ').trim(), href: a.getAttribute('href'), target: a.getAttribute('target'), prefill: a.getAttribute('data-prefill-interest') };
       }));
       assert(r.length === 3, `rows: ${r.length}`);
       assert(r[0].name === 'Book online at Woodbridge (opens in a new tab)' && r[0].target === '_blank', `Woodbridge: ${JSON.stringify(r[0])}`);
-      assert(r[1].label === '30+ Fit trial week · $29' && r[1].name === 'Ask about 30+ Fit trial week' && r[1].href === '#contact-form' && r[1].prefill === '30+ Fit',
+      assert(r[1].label === '30+ Fit trial week · $29' && r[1].name === 'Ask about 30+ Fit trial week' && r[1].href === '/contact/?interest=30%2B%20Fit#contact-form' && r[1].prefill === null,
         `trial week row: ${JSON.stringify(r[1])}`);
-      assert(r[2].name === 'Message us' && r[2].href === '#contact-form' && r[2].prefill === null, `question row: ${JSON.stringify(r[2])}`);
+      assert(r[2].name === 'Message us' && r[2].href === '/contact/#contact-form' && r[2].prefill === null, `question row: ${JSON.stringify(r[2])}`);
       const labels = await page.evaluate(() => [...document.querySelectorAll('.start__options dt')].map((dt) => dt.textContent));
       assert(labels.join() === 'Trial session · Woodbridge,30+ Fit trial week · $29,A question first?', `row labels: ${labels}`);
       assert(await page.evaluate(() => !document.querySelector('[data-prefill-location]')), 'a Metuchen prefill link is still there');
       const panel = await page.evaluate(() => document.querySelector('.start').textContent);
       assert(!/Team Training/.test(panel), 'Team Training is still in the How to start panel');
-      await page.click('.start__row a[data-prefill-interest="30+ Fit"]');
+      await page.click('.start__row a[href="/contact/?interest=30%2B%20Fit#contact-form"]');
+      await page.waitForURL('**/contact/**');
       await sleep(1000);
-      const s = await prefillState(page);
+      const s = await arrivalState(page);
+      assert(s.address === '/contact/?interest=30%2B%20Fit#contact-form', `address: ${s.address}`);
       assert(s.ticked === '30+ Fit', `ticked: ${s.ticked}`);
-      assert(s.focus === 'interest=30+ Fit', `focus on: ${s.focus}`);
-      assert(s.legendTop >= s.header, `Interested in legend ${s.legendTop} under header ${s.header}`);
+      assert(legendInView(s), `Interested in legend ${s.legendTop} under header ${s.header}`);
       assert(mock.posts.length === 0, `requests: ${mock.posts.length}`);
     });
   }],
 
-  ['How to start: heading "Book a Trial Session", then the trial sub-line: complimentary 45-minute session, the charge note, the Woodbridge note', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+  ['How to start: heading "Book a Trial Session", then the trial sub-line: complimentary 45-minute session, the charge note, the Woodbridge note (home and programs pages)', async (browser) => {
+    await runEach(browser, SITE, {}, async ({ page }) => {
       const r = await page.evaluate(() => ({
         title: document.querySelector('.start__title').textContent.trim(),
         text: document.querySelector('.start__text').textContent.replace(/\s+/g, ' ').trim(),
@@ -665,11 +699,11 @@ const checks = [
     });
   }],
 
-  ['Team Training: "Ask about Team Training" ends its programs entry, is at least 44px tall, and ticks Team Training and moves focus to that box', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+  ['Team Training: "Ask about Team Training" ends its programs entry, is at least 44px tall, and opens the form with Team Training ticked', async (browser) => {
+    await run(browser, { path: PROGRAMS }, async ({ page, mock }) => {
       const r = await page.evaluate(() => {
         const item = [...document.querySelectorAll('.programs__item')].find((li) => li.querySelector('h3').textContent === 'Team Training');
-        const a = item.querySelector('a[data-prefill-interest="Team Training"]');
+        const a = item.querySelector('.programs__ask a');
         return {
           last: item.lastElementChild.className,
           text: a && a.textContent.trim(),
@@ -679,15 +713,16 @@ const checks = [
         };
       });
       assert(r.last === 'programs__ask', `last child of the entry: ${r.last}`);
-      assert(r.text === 'Ask about Team Training' && r.href === '#contact', `link: ${r.text} ${r.href}`);
+      assert(r.text === 'Ask about Team Training' && r.href === '/contact/?interest=Team%20Training#contact-form', `link: ${r.text} ${r.href}`);
       assert(r.underline === 'underline', `text decoration: ${r.underline}`);
       assert(r.height >= 44, `hit height: ${r.height}`);
-      await page.click('.programs__ask a[data-prefill-interest="Team Training"]');
+      await page.click('.programs__ask a');
+      await page.waitForURL('**/contact/**');
       await sleep(1000);
-      const s = await prefillState(page);
+      const s = await arrivalState(page);
+      assert(s.address === '/contact/?interest=Team%20Training#contact-form', `address: ${s.address}`);
       assert(s.ticked === 'Team Training', `ticked: ${s.ticked}`);
-      assert(s.focus === 'interest=Team Training', `focus on: ${s.focus}`);
-      assert(s.legendTop >= s.header, `Interested in legend ${s.legendTop} under header ${s.header}`);
+      assert(legendInView(s), `Interested in legend ${s.legendTop} under header ${s.header}`);
       assert(mock.posts.length === 0, `requests: ${mock.posts.length}`);
     });
   }],
@@ -696,30 +731,32 @@ const checks = [
     const cases = [[{ width: 1440, height: 900 }, 'sticky'], [{ width: 390, height: 844 }, 'sticky'],
       [{ width: 390, height: 844, js: false }, 'static'], [{ width: 390, height: 390 }, 'static'], [{ width: 1440, height: 400 }, 'static']];
     for (const [opts, want] of cases) {
-      await run(browser, opts, async ({ page }) => {
+      await runEach(browser, SITE, opts, async ({ page }) => {
         const pos = await page.evaluate(() => getComputedStyle(document.querySelector('.site-header')).position);
         assert(pos === want, `${opts.width}x${opts.height} js ${opts.js !== false}: position ${pos}, want ${want}`);
       });
     }
   }],
 
-  ['header static (390x390, JS): html scroll-padding-top is 0 and #programs lands at the top of the screen; sticky (390x844): padding is the header height', async (browser) => {
-    await run(browser, { width: 390, height: 390 }, async ({ page }) => {
-      const pad = await page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingTop);
-      assert(pad === '0px', `scroll-padding-top when static: ${pad}`);
-      await page.evaluate(() => { location.hash = 'programs'; });
-      await settle();
-      const top = await page.evaluate(() => document.getElementById('programs').getBoundingClientRect().top);
-      assert(Math.abs(top) < 2, `#programs top when static: ${top}`);
-    });
-    await run(browser, { width: 390, height: 844 }, async ({ page }) => {
-      const pad = await page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingTop);
-      assert(pad === '72px', `scroll-padding-top when sticky: ${pad}`);
-    });
+  ['header static (390x390, JS): html scroll-padding-top is 0 and the section named by #home-programs or #programs lands at the top of the screen; sticky (390x844): padding is the header height', async (browser) => {
+    for (const [path, id] of [['', 'home-programs'], [PROGRAMS, 'programs']]) {
+      await run(browser, { width: 390, height: 390, path }, async ({ page }) => {
+        const pad = await page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingTop);
+        assert(pad === '0px', `${path || 'home'} scroll-padding-top when static: ${pad}`);
+        await page.evaluate((target) => { location.hash = target; }, id);
+        await settle();
+        const top = await page.evaluate((target) => document.getElementById(target).getBoundingClientRect().top, id);
+        assert(Math.abs(top) < 2, `#${id} top when static: ${top}`);
+      });
+      await run(browser, { width: 390, height: 844, path }, async ({ page }) => {
+        const pad = await page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingTop);
+        assert(pad === '72px', `${path || 'home'} scroll-padding-top when sticky: ${pad}`);
+      });
+    }
   }],
 
   ['header static (390x390, JS): the open menu panel sits under the header and above the content', async (browser) => {
-    await run(browser, { width: 390, height: 390 }, async ({ page }) => {
+    await runEach(browser, SITE, { width: 390, height: 390 }, async ({ page }) => {
       await page.click('.nav-toggle');
       await page.waitForFunction(() => document.querySelector('.nav-toggle').getAttribute('aria-expanded') === 'true');
       const r = await page.evaluate(() => {
@@ -733,24 +770,30 @@ const checks = [
     });
   }],
 
-  ['footer Quick Links end with "Back to top" to #top on the home page; the 404 page has no "Back to top"', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
-      const links = await page.evaluate(() => [...document.querySelectorAll('.site-footer__col--links a')].map((a) => a.textContent + '>' + a.getAttribute('href')));
-      assert(links.join() === 'Programs>#programs,Testimonials>#testimonials,About>#about,Contact>#contact,For professionals>#professionals,Back to top>#top', `quick links: ${links}`);
+  ['footer Quick Links go to the pages; "Back to top" is #top on the home and programs pages and reaches the top of the home page; the 404 page has no "Back to top" and links to the pages', async (browser) => {
+    const quick = 'Programs>/programs/,Testimonials>/testimonials/,About>/about/,Contact>/contact/,For professionals>/professionals/,Back to top>#top';
+    for (const path of ['', PROGRAMS]) {
+      await run(browser, { path }, async ({ page }) => {
+        const links = await page.evaluate(() => [...document.querySelectorAll('.site-footer__col--links a')].map((a) => a.textContent + '>' + a.getAttribute('href')));
+        assert(links.join() === quick, `${path || 'home'} quick links: ${links}`);
+      });
+    }
+    await runEach(browser, SITE, {}, async ({ page }) => {
       await page.click('.site-footer__col--links a[href="#top"]');
       await sleep(300);
       assert(await page.evaluate(() => scrollY) === 0, 'Back to top did not reach the top');
-      await page.goto(BASE + '404.html', { waitUntil: 'load' });
+    });
+    await run(browser, { path: '404.html' }, async ({ page }) => {
       const n = await page.evaluate(() => [...document.querySelectorAll('.site-footer__col--links a')].filter((a) => /Back to top/.test(a.textContent)).length);
       assert(n === 0, '404 page has "Back to top"');
-      // The 404 page lists "For professionals" to /#professionals, last in its list.
+      // The 404 page lists "For professionals" last, to /professionals/.
       const notFound = await page.evaluate(() => [...document.querySelectorAll('.site-footer__col--links a')].map((a) => a.textContent + '>' + a.getAttribute('href')));
-      assert(notFound.join() === 'Programs>/#programs,Testimonials>/#testimonials,About>/#about,Contact>/#contact,For professionals>/#professionals', `404 quick links: ${notFound}`);
+      assert(notFound.join() === 'Programs>/programs/,Testimonials>/testimonials/,About>/about/,Contact>/contact/,For professionals>/professionals/', `404 quick links: ${notFound}`);
     });
   }],
 
   ['How to start at 320px: each button fills its row and its label stays on one line', async (browser) => {
-    await run(browser, { width: 320, height: 568 }, async ({ page }) => {
+    await runEach(browser, SITE, { width: 320, height: 568 }, async ({ page }) => {
       const r = await page.evaluate(() => [...document.querySelectorAll('.start__row')].map((row) => {
         const a = row.querySelector('.btn').getBoundingClientRect();
         const d = row.querySelector('dd').getBoundingClientRect();
@@ -760,17 +803,17 @@ const checks = [
     });
   }],
 
-  ['testimonials: each story gives its theme first, then the video, then the quote (the fourth story: its three quotes in one block)', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+  ['testimonials: each story gives its theme first, as an h2, then the video, then the quote (the fourth story: its three quotes in one block)', async (browser) => {
+    await run(browser, { path: TESTIMONIALS }, async ({ page }) => {
       const r = await page.evaluate(() => [...document.querySelectorAll('.story')].map((s) => [...s.children].map((c) =>
         c.tagName + (c.classList.contains('yt-lite') ? '.yt-lite' : '') + (c.classList.contains('story__theme') ? '.theme' : '')).join(' ')));
-      assert(r.length === 4 && r.slice(0, 3).every((x) => x === 'H3.theme A.yt-lite FIGURE'), `story order: ${JSON.stringify(r)}`);
-      assert(r[3] === 'H3.theme A.yt-lite DIV', `fourth story order: ${r[3]}`);
+      assert(r.length === 4 && r.slice(0, 3).every((x) => x === 'H2.theme A.yt-lite FIGURE'), `story order: ${JSON.stringify(r)}`);
+      assert(r[3] === 'H2.theme A.yt-lite DIV', `fourth story order: ${r[3]}`);
     });
   }],
 
   ['contact details: Phone, Email, Hours, then Woodbridge (address, Directions, Book online), then Metuchen; no separate Book online row', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+    await run(browser, { path: CONTACT }, async ({ page }) => {
       const r = await page.evaluate(() => {
         const rows = [...document.querySelectorAll('.contact__details .contact__row')];
         return {
@@ -792,7 +835,7 @@ const checks = [
   }],
 
   ['checkbox chips: every chip shows a 18px box; a check mark appears only on a checked box', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+    await run(browser, { path: CONTACT }, async ({ page }) => {
       const read = () => page.evaluate(() => {
         const spans = [...document.querySelectorAll('label.chip span')];
         return {
@@ -810,17 +853,17 @@ const checks = [
     });
   }],
 
-  ['video names with JavaScript: "Play video: <title>", no target or rel; a Ctrl-click is not taken over by the script', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+  ['video names with JavaScript (home: the hero and the first story; testimonials: all four): "Play video: <title>", no target or rel; a Ctrl-click is not taken over by the script', async (browser) => {
+    await runEach(browser, ['', TESTIMONIALS], {}, async ({ page, path }) => {
       const r = await page.evaluate(() => [...document.querySelectorAll('a.yt-lite')].map((a) => ({
         target: a.getAttribute('target'), rel: a.getAttribute('rel'), href: a.getAttribute('href'), label: a.getAttribute('aria-label'),
         leftover: a.querySelectorAll('.yt-lite__no-js').length,
       })));
-      assert(r.length === 5, `video links: ${r.length}`);
+      assert(r.length === (path === '' ? 2 : 4), `${path || 'home'} video links: ${r.length}`);
       assert(r.every((x) => x.target === null && x.rel === null && x.leftover === 0 && /^https:\/\/www\.youtube\.com\/watch\?v=/.test(x.href)), `links: ${JSON.stringify(r)}`);
-      const names = ['Play video: Bounce Back Fitness introduction', 'Play video: Client testimonial: Dedication',
-        'Play video: Client testimonial: Hard to Stay Consistent', 'Play video: Client testimonial: Shoulder Rehab',
-        'Play video: The owner’s introduction, with two long-time clients'];
+      const names = path === '' ? ['Play video: Bounce Back Fitness introduction', 'Play video: Client testimonial: Dedication']
+        : ['Play video: Client testimonial: Dedication', 'Play video: Client testimonial: Hard to Stay Consistent',
+          'Play video: Client testimonial: Shoulder Rehab', 'Play video: The owner’s introduction, with two long-time clients'];
       assert(JSON.stringify(r.map((x) => x.label)) === JSON.stringify(names), `names: ${JSON.stringify(r.map((x) => x.label))}`);
       for (const name of names) {
         const n = await page.getByRole('link', { name, exact: true }).count();
@@ -840,7 +883,7 @@ const checks = [
   }],
 
   ['after a send the panel shows what was sent, in order, and the form is hidden, not removed', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+    await run(browser, { path: CONTACT }, async ({ page }) => {
       await fillAll(page);
       await page.locator('label.chip', { hasText: 'Metuchen' }).click();
       await page.locator('label.chip', { hasText: 'Team Training' }).click();
@@ -858,7 +901,7 @@ const checks = [
           formInDom: !!form,
         };
       });
-      assert(r.children === 'H3 P H4 DL P BUTTON', `panel order: ${r.children}`);
+      assert(r.children === 'H2 P H3 DL P BUTTON', `panel order: ${r.children}`);
       const want = [['Name', TYPED.name], ['Phone number', TYPED.phone], ['Email', TYPED.email],
         ['Message', 'Location: Metuchen\nInterested in: Team Training\n\n' + TYPED.message]];
       assert(JSON.stringify(r.sent.map((x) => x.slice(0, 2))) === JSON.stringify(want), `sent: ${JSON.stringify(r.sent)}`);
@@ -868,7 +911,7 @@ const checks = [
   }],
 
   ['send another message: form back with name, phone and e-mail kept, message and boxes cleared, focus in Message; a reload keeps those three values; the next send carries only the new text', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       await fillAll(page);
       await page.locator('label.chip', { hasText: 'Woodbridge' }).click();
       await page.locator('label.chip', { hasText: 'Team Training' }).click();
@@ -902,21 +945,21 @@ const checks = [
     });
   }],
 
-  ['menu at 390: choosing Contact with Enter moves focus to the Contact section, not to the body', async (browser) => {
-    await run(browser, { width: 390, height: 844 }, async ({ page }) => {
+  ['menu at 390: choosing Contact with Enter opens the contact page, whose heading is the first h1', async (browser) => {
+    await runEach(browser, SITE, { width: 390, height: 844 }, async ({ page }) => {
       await page.click('.nav-toggle');
       await page.waitForFunction(() => document.querySelector('.nav-toggle').getAttribute('aria-expanded') === 'true');
       await page.locator('.site-nav__link', { hasText: 'Contact' }).focus();
       await page.keyboard.press('Enter');
-      await sleep(900);  // the jump is smooth
-      const r = await page.evaluate(() => ({ focus: document.activeElement.id, tag: document.activeElement.tagName, expanded: document.querySelector('.nav-toggle').getAttribute('aria-expanded') }));
-      assert(r.expanded === 'false', `menu still open: ${r.expanded}`);
-      assert(r.focus === 'contact' && r.tag === 'SECTION', `focus on: ${r.tag} ${r.focus}`);
+      await page.waitForURL('**/contact/');
+      const r = await page.evaluate(() => ({ path: location.pathname, h1: document.querySelector('h1').textContent.trim() }));
+      assert(r.path === '/contact/', `address: ${r.path}`);
+      assert(r.h1 === 'Contact Bounce Back Fitness', `h1: ${r.h1}`);
     });
   }],
 
   ['menu at 390: opening and closing with the keyboard does not scroll the page', async (browser) => {
-    await run(browser, { width: 390, height: 844 }, async ({ page }) => {
+    await runEach(browser, SITE, { width: 390, height: 844 }, async ({ page }) => {
       await page.evaluate(() => window.scrollTo({ top: 5130, behavior: 'instant' }));
       await settle();
       const y0 = await page.evaluate(() => scrollY);
@@ -932,7 +975,7 @@ const checks = [
   }],
 
   ['"Book a Trial Session" from the keyboard: focus lands on How to start, the panel itself', async (browser) => {
-    await run(browser, { width: 1440, height: 900 }, async ({ page }) => {
+    await runEach(browser, SITE, { width: 1440, height: 900 }, async ({ page }) => {
       await page.focus('.site-header__cta');
       await page.keyboard.press('Enter');
       await sleep(900);
@@ -942,7 +985,7 @@ const checks = [
   }],
 
   ['phone: after an empty submit from the bottom of the form, the Name label is below the header', async (browser) => {
-    await run(browser, { width: 390, height: 844 }, async ({ page, mock }) => {
+    await run(browser, { width: 390, height: 844, path: CONTACT }, async ({ page, mock }) => {
       await page.evaluate(() => document.querySelector('.form__submit').scrollIntoView({ block: 'end' }));
       await settle();
       await submit(page);
@@ -958,21 +1001,21 @@ const checks = [
     });
   }],
 
-  ['smallPhone 320: after a send the "Message sent" heading is below the header', async (browser) => {
-    await run(browser, { width: 320, height: 568 }, async ({ page, mock }) => {
+  ['smallPhone 320: after a send the "Message sent" heading (an h2) is below the header', async (browser) => {
+    await run(browser, { width: 320, height: 568, path: CONTACT }, async ({ page, mock }) => {
       await fillAll(page);
       await page.evaluate(() => document.querySelector('.form__submit').scrollIntoView({ block: 'end' }));
       await submit(page);
       await waitForStatus(page);
       await settle();
-      const top = await page.evaluate(() => document.querySelector('.contact__status h3').getBoundingClientRect().top);
+      const top = await page.evaluate(() => document.querySelector('.contact__status h2').getBoundingClientRect().top);
       assert(top >= 72, `heading top ${top}`);
       assert(mock.posts.length === 1, `requests: ${mock.posts.length}`);
     });
   }],
 
   ['P3-20 the note under Send says what happens now: "Your message goes to …", and the link reads "Use the Google Forms page"', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+    await run(browser, { path: CONTACT }, async ({ page }) => {
       const r = await page.evaluate(() => {
         const paras = [...document.querySelectorAll('.form__note p')];
         return {
@@ -986,8 +1029,8 @@ const checks = [
       assert(r.link === 'Use the Google Forms page (opens in a new tab)', `link: ${r.link}`);
       // One box, not several: the link never splits, so its arrow never sits alone on a line (320px and 390px).
       for (const width of [320, 390]) {
-        await run(browser, { width, height: 844 }, async ({ page }) => {
-          const boxes = await page.evaluate(() => document.querySelector('.form__note a').getClientRects().length);
+        await run(browser, { width, height: 844, path: CONTACT }, async ({ page }) => {
+          const boxes =await page.evaluate(() => document.querySelector('.form__note a').getClientRects().length);
           assert(boxes === 1, `link at ${width}px breaks over ${boxes} lines`);
         });
       }
@@ -995,7 +1038,7 @@ const checks = [
   }],
 
   ['P3-22 each required field: accessible name is the bare field name, required is set on the control, "(required)" is visible but aria-hidden', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+    await run(browser, { path: CONTACT }, async ({ page }) => {
       const want = { Name: 'contact-name', 'Phone number': 'contact-phone', Email: 'contact-email', Message: 'contact-message' };
       for (const [name, id] of Object.entries(want)) {
         const box = page.getByRole('textbox', { name, exact: true });
@@ -1012,14 +1055,14 @@ const checks = [
   }],
 
   ['P3-23 containers focused by script draw no ring: How to start and the sent panel; the video wrapper keeps its keyboard ring', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+    await runEach(browser, SITE, {}, async ({ page }) => {
       await page.focus('.site-header__cta');
       await page.keyboard.press('Enter');
       await sleep(900);
       const start = await page.evaluate(() => ({ id: document.activeElement.id, outline: getComputedStyle(document.activeElement).outlineStyle }));
       assert(start.id === 'start' && start.outline === 'none', `How to start: ${JSON.stringify(start)}`);
     });
-    await run(browser, {}, async ({ page }) => {
+    await run(browser, { path: CONTACT }, async ({ page }) => {
       await fillAll(page);
       await submit(page);
       await waitForStatus(page);
@@ -1032,7 +1075,7 @@ const checks = [
   }],
 
   ['P3-24 chips: an unchecked chip gets an ink border on hover (devices with hover)', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+    await run(browser, { path: CONTACT }, async ({ page }) => {
       const border = () => page.evaluate(() => getComputedStyle(document.querySelector('label.chip span')).borderTopColor);
       const before = await border();
       await page.locator('label.chip', { hasText: 'Woodbridge' }).hover();
@@ -1043,17 +1086,20 @@ const checks = [
     });
   }],
 
-  ['P3-24 brand name carries translate="no" in the header, the hero h1, the footer title, and on the 404 page', async (browser) => {
+  ['P3-24 brand name carries translate="no" in the header, the hero h1, the footer title, on the programs page and on the 404 page', async (browser) => {
     await run(browser, {}, async ({ page }) => {
       const home = await page.evaluate(() => ['.site-header__name', '#hero-title', '.site-footer__title'].map((s) => document.querySelector(s).translate));
       assert(home.every((t) => t === false), `home translate: ${home}`);
+      await page.goto(BASE + PROGRAMS, { waitUntil: 'load' });
+      const programs = await page.evaluate(() => ['.site-header__name', '.site-footer__title'].map((s) => document.querySelector(s).translate));
+      assert(programs.every((t) => t === false), `programs translate: ${programs}`);
       await page.goto(BASE + '404.html', { waitUntil: 'load' });
       const notFound = await page.evaluate(() => ['.site-header__name', '.site-footer__title'].map((s) => document.querySelector(s).translate));
       assert(notFound.every((t) => t === false), `404 translate: ${notFound}`);
     });
   }],
   ['phone: a format hint is visible under the label and describes the field; an invalid value adds its error to the description', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       const r = await page.evaluate(() => {
         const hint = document.getElementById('contact-phone-hint');
         return { text: hint.textContent, shown: getComputedStyle(hint).display !== 'none', describedBy: document.getElementById('contact-phone').getAttribute('aria-describedby') };
@@ -1070,7 +1116,7 @@ const checks = [
   }],
 
   ['failed check: the status line under Send names every invalid field, and a corrected value clears it on the next Send', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       await fillAll(page, { phone: '12345', message: '' });
       await submit(page);
       await settle();
@@ -1085,7 +1131,7 @@ const checks = [
   }],
 
   ['reload: typed values come back in this tab; after a sent message they do not, and the sent text never comes back', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       await fillAll(page, { phone: '555' });
       await page.reload({ waitUntil: 'load' });
       const kept = await page.evaluate(() => ['contact-name', 'contact-phone', 'contact-email', 'contact-message'].map((id) => document.getElementById(id).value));
@@ -1100,29 +1146,29 @@ const checks = [
     });
   }],
 
-  ['after a send, a prefill link brings the form back: panel hidden, Team Training ticked, focus on its box', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+  ['after a send, the trial panel\'s "Ask about 30+ Fit trial week" brings the form back: panel hidden, 30+ Fit ticked, focus on its box', async (browser) => {
+    await run(browser, { path: CONTACT }, async ({ page }) => {
       await fillAll(page);
       await submit(page);
       await waitForStatus(page);
-      await page.click('a[data-prefill-interest="Team Training"]');
+      await page.click('.start__row a[data-prefill-interest="30+ Fit"]');
       await page.waitForSelector('form.form:not([hidden])');
       await sleep(1000);
       const r = await page.evaluate(() => ({
         panelHidden: document.querySelector('.contact__status').hidden,
         focus: document.activeElement.name + '=' + document.activeElement.value,
-        team: document.querySelector('input[value="Team Training"]').checked,
+        fit: document.querySelector('input[value="30+ Fit"]').checked,
         message: document.getElementById('contact-message').value,
       }));
       assert(r.panelHidden, 'panel still shown');
-      assert(r.focus === 'interest=Team Training', `focus on: ${r.focus}`);
-      assert(r.team, 'Team Training not ticked');
+      assert(r.focus === 'interest=30+ Fit', `focus on: ${r.focus}`);
+      assert(r.fit, '30+ Fit not ticked');
       assert(r.message === '', `message not cleared: ${r.message}`);
     });
   }],
 
   ['after a send, Back does not bring back a message that can be sent again: the message and boxes are empty, Send asks for a message', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       await fillAll(page);
       await page.locator('label.chip', { hasText: 'Woodbridge' }).click();
       await submit(page);
@@ -1155,7 +1201,7 @@ const checks = [
       { from: [320, 568], to: [1440, 900], open: false },
     ];
     for (const c of cases) {
-      await run(browser, { width: c.from[0], height: c.from[1] }, async ({ page }) => {
+      await runEach(browser, SITE, { width: c.from[0], height: c.from[1] }, async ({ page }) => {
         if (c.open) {
           await page.click('.nav-toggle');
           await page.waitForFunction(() => document.querySelector('.nav-toggle').getAttribute('aria-expanded') === 'true');
@@ -1173,7 +1219,7 @@ const checks = [
 
   ['About stats: at 320, 390 and 1440 each label starts on the left edge of its numeral; the labels sit below the numerals', async (browser) => {
     for (const width of [320, 390, 1440]) {
-      await run(browser, { width, height: 844 }, async ({ page }) => {
+      await run(browser, { width, height: 844, path: ABOUT }, async ({ page }) => {
         const r = await page.evaluate(() => ({
           edges: [...document.querySelectorAll('.stats__item')].map((item) => [
             Math.round(item.querySelector('.stats__value').getBoundingClientRect().left),
@@ -1189,7 +1235,7 @@ const checks = [
 
   ['P3-26 Menu button: "Menu" shows beside the icon from 384px (24rem) and the icon alone at 320, 360 and 375; one accessible name; the header row fits with 8px or more between items', async (browser) => {
     for (const width of [320, 360, 375, 390, 768]) {
-      await run(browser, { width, height: 800 }, async ({ page }) => {
+      await runEach(browser, SITE, { width, height: 800 }, async ({ page }) => {
         const r = await page.evaluate(() => {
           const btn = document.querySelector('.nav-toggle');
           const label = btn.querySelector('.nav-toggle__label');
@@ -1234,7 +1280,7 @@ const checks = [
           const tile = document.querySelector('.hero__figure .yt-lite').getBoundingClientRect();
           return { fs, tileH: tile.height, tileW: tile.width, overflow: document.documentElement.scrollWidth > innerWidth };
         });
-        // Old rule: clamp(2.75rem, 15vw, 6rem); from 64rem clamp(4.5rem, 8.2vw, 6rem). The short-screen term is 16svh.
+        // Headline: 8.2vw from 1024px; below that the lesser of 15vw and 16% of the screen height. Kept between 44px and 96px (72px from 1024px).
         const term = width >= 1024 ? width * 0.082 : Math.min(width * 0.15, height * 0.16);
         const want = Math.min(Math.max(width >= 1024 ? 72 : 44, term), 96);
         assert(Math.abs(r.fs - want) < 0.6, `${width}x${height}: headline ${r.fs}px, want ${want.toFixed(1)}px`);
@@ -1247,34 +1293,44 @@ const checks = [
     }
   }],
 
-  ['P3-29 print at 816px: every text prints dark; photo, nav, header button, videos, form and Back to top are not printed; the printed items are shown', async (browser) => {
-    await run(browser, { width: 816, height: 1056 }, async ({ page }) => {
-      await page.emulateMedia({ media: 'print' });
-      const r = await page.evaluate(() => {
-        const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
-        const light = [];
-        document.querySelectorAll('body *').forEach((el) => {
-          if (!shown(el) || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return;
-          const m = getComputedStyle(el).color.match(/[\d.]+/g).map(Number);
-          if ((0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255 > 0.5) light.push(`${el.tagName.toLowerCase()}.${el.className}`);
-        });
-        const notPrinted = ['.hero__media', '.hero__scrim', '.hero__figure', '.skip-link', '.nav-toggle', '.site-nav',
-          '.site-header__cta', '.yt-lite', '.form', '.contact__again', '.site-footer li:has(> a[href="#top"])']
-          .filter((s) => [...document.querySelectorAll(s)].some(shown));
-        const printed = ['.site-header__brand', '#hero-title', '.hero__lead', '.hero__trial', '#plan-title', '.plan__steps',
-          '.plan__who', '#how-title', '#fit-title', '.programs__item', '.start__title', '.start__text', '.story__theme', '.story__quote',
-          '#about-title', '.about__owner', '.stats', '#professionals-title', '.contact__details', 'a[href^="mailto:"]', '.site-footer__list a[href^="mailto:"]']
-          .filter((s) => !shown(document.querySelector(s)));
-        return { light, notPrinted, printed };
+  ['P3-29 print at 816px on every page: every text prints dark; photo, nav, header button, videos, form and Back to top are not printed; the printed items of that page are shown', async (browser) => {
+    const printedBy = {
+      '': ['#hero-title', '.hero__lead', '.hero__trial', '#plan-title', '.plan__steps', '.plan__who'],
+      [PROGRAMS]: ['#fit-title', '.programs__item', '.start__title', '.start__text'],
+      [TESTIMONIALS]: ['.story__theme', '.story__quote'],
+      [ABOUT]: ['#about-title', '#how-title', '.about__owner', '.stats'],
+      [CONTACT]: ['.contact__details', 'a[href^="mailto:"]'],
+      [PROFESSIONALS]: ['#professionals-title'],
+    };
+    for (const [path, own] of Object.entries(printedBy)) {
+      await run(browser, { width: 816, height: 1056, path }, async ({ page }) => {
+        await page.emulateMedia({ media: 'print' });
+        const r = await page.evaluate((printed) => {
+          const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+          const light = [];
+          document.querySelectorAll('body *').forEach((el) => {
+            if (!shown(el) || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return;
+            const m = getComputedStyle(el).color.match(/[\d.]+/g).map(Number);
+            if ((0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255 > 0.5) light.push(`${el.tagName.toLowerCase()}.${el.className}`);
+          });
+          const notPrinted = ['.hero__media', '.hero__scrim', '.hero__figure', '.skip-link', '.nav-toggle', '.site-nav',
+            '.site-header__cta', '.yt-lite', '.form', '.contact__again', '.site-footer li:has(> a[href="#top"])']
+            .filter((s) => [...document.querySelectorAll(s)].some(shown));
+          const missing = printed.filter((s) => {
+            const el = document.querySelector(s);
+            return !el || !shown(el);
+          });
+          return { light, notPrinted, missing };
+        }, ['.site-header__brand', '.site-footer__list a[href^="mailto:"]', ...own]);
+        assert(r.light.length === 0, `light text on white: ${r.light.join(', ')}`);
+        assert(r.notPrinted.length === 0, `still shown in print: ${r.notPrinted.join(', ')}`);
+        assert(r.missing.length === 0, `missing from print: ${r.missing.join(', ')}`);
       });
-      assert(r.light.length === 0, `light text on white: ${r.light.join(', ')}`);
-      assert(r.notPrinted.length === 0, `still shown in print: ${r.notPrinted.join(', ')}`);
-      assert(r.printed.length === 0, `missing from print: ${r.printed.join(', ')}`);
-    });
+    }
   }],
 
   ['P3-29 print after a click: a started video (its wrapper and frame) is not printed; the same video is shown on screen', async (browser) => {
-    await run(browser, { width: 1440, height: 900 }, async ({ page }) => {
+    await run(browser, { width: 1440, height: 900, path: TESTIMONIALS }, async ({ page }) => {
       await page.route(/youtube-nocookie\.com/, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '' }));
       await page.click('a.yt-lite[data-yt-id="CXC3ZJUSunA"]');
       await page.waitForSelector('iframe.yt-lite__frame');
@@ -1291,7 +1347,7 @@ const checks = [
   }],
 
   ['P3-32 How to start is a section of its own after the programs group, labelled by its h2 "Book a Trial Session"; it sits on the same alt surface as Our Programs, with the same 4rem above the panel', async (browser) => {
-    await run(browser, { width: 1440, height: 900 }, async ({ page }) => {
+    await run(browser, { width: 1440, height: 900, path: PROGRAMS }, async ({ page }) => {
       const r = await page.evaluate(() => {
         const panel = document.getElementById('start');
         const section = panel.closest('section');
@@ -1317,12 +1373,12 @@ const checks = [
     });
   }],
 
-  ['P3-33 a prefill link scrolls the whole form to the top under the header: the ticked box is focused and on screen at 1440x900, 390x844, 844x390 and 667x375; Contact is visible from 64rem', async (browser) => {
+  ['P3-33 a prefill link on the contact page scrolls the whole form to the top under the header: the ticked box is focused and on screen at 1440x900, 390x844, 844x390 and 667x375; Contact is visible from 64rem', async (browser) => {
     const sizes = [[1440, 900], [390, 844], [844, 390], [667, 375]];
-    const links = [['a[data-prefill-interest="Team Training"]', 'interest=Team Training']];
+    const links = [['a[data-prefill-interest="30+ Fit"]', 'interest=30+ Fit']];
     for (const [width, height] of sizes) {
       for (const [link, want] of links) {
-        await run(browser, { width, height }, async ({ page }) => {
+        await run(browser, { width, height, path: CONTACT }, async ({ page }) => {
           await page.click(link);
           await sleep(1000);  // the jump to #contact and the scroll to the form both run smooth
           const r = await page.evaluate(() => {
@@ -1354,24 +1410,24 @@ const checks = [
   }],
 
   ['P3-35 the phone field has no title with JavaScript, so no tooltip repeats the hint; without JavaScript it keeps the area-code title', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+    await run(browser, { path: CONTACT }, async ({ page }) => {
       const has = await page.evaluate(() => document.getElementById('contact-phone').hasAttribute('title'));
       assert(!has, 'the phone field still has a title with JavaScript on');
     });
-    await run(browser, { js: false }, async ({ page }) => {
+    await run(browser, { js: false, path: CONTACT }, async ({ page }) => {
       const title = await page.evaluate(() => document.getElementById('contact-phone').getAttribute('title'));
       assert(title === 'Include the area code, like (732) 555-0100.', `title without JavaScript: ${title}`);
     });
   }],
 
   ['Programs: the focus list has no rule of its own; the one rule above Personal Training stays', async (browser) => {
-    await run(browser, { width: 390, height: 844 }, async ({ page }) => {
+    await run(browser, { width: 390, height: 844, path: PROGRAMS }, async ({ page }) => {
       const r = await page.evaluate(() => getComputedStyle(document.querySelector('.programs__focus-list')).borderBottomWidth);
       assert(r === '0px', `focus list bottom border: ${r}`);
     });
   }],
   ['the status line under Send follows the fields: none is written before Send, a field fixed drops out at once, and the line empties when none is left', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       const text = () => page.evaluate(() => document.querySelector('.form__wait').textContent);
       await fillAll(page, { phone: '12345', message: '' });
       assert(await text() === '', `line before Send: ${await text()}`);
@@ -1387,7 +1443,7 @@ const checks = [
   }],
 
   ['a tap outside the header, then a resize past 64rem: focus is not moved to the header button', async (browser) => {
-    await run(browser, { width: 390, height: 844 }, async ({ page }) => {
+    await runEach(browser, SITE, { width: 390, height: 844 }, async ({ page }) => {
       await page.click('.nav-toggle');
       await page.waitForFunction(() => document.querySelector('.nav-toggle').getAttribute('aria-expanded') === 'true');
       await page.locator('.site-footer').click({ position: { x: 4, y: 4 } });
@@ -1400,7 +1456,7 @@ const checks = [
   }],
 
   ['Shift+Tab from the Menu button out of the header closes the open panel; Tab from it into the panel keeps the panel open', async (browser) => {
-    await run(browser, { width: 390, height: 844 }, async ({ page }) => {
+    await runEach(browser, SITE, { width: 390, height: 844 }, async ({ page }) => {
       await page.click('.nav-toggle');
       await page.waitForFunction(() => document.querySelector('.nav-toggle').getAttribute('aria-expanded') === 'true');
       await page.focus('.nav-toggle');
@@ -1416,7 +1472,7 @@ const checks = [
   }],
 
   ['after a confirmed send the hidden Send button is no longer busy: it reads Send Message and is not aria-disabled', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+    await run(browser, { path: CONTACT }, async ({ page }) => {
       await fillAll(page);
       await submit(page);
       await waitForStatus(page);
@@ -1426,7 +1482,7 @@ const checks = [
   }],
 
   ['window blur with the Menu button focused keeps the open panel open (a focusout with no new focus target)', async (browser) => {
-    await run(browser, { width: 390, height: 844 }, async ({ page }) => {
+    await runEach(browser, SITE, { width: 390, height: 844 }, async ({ page }) => {
       await page.click('.nav-toggle');
       await page.waitForFunction(() => document.querySelector('.nav-toggle').getAttribute('aria-expanded') === 'true');
       await page.focus('.nav-toggle');
@@ -1440,7 +1496,7 @@ const checks = [
 
   ['print: the nav is not printed with JavaScript at any width, nor without JavaScript', async (browser) => {
     for (const o of [{ width: 1440, height: 900 }, { width: 816, height: 1056 }, { width: 816, height: 1056, js: false }]) {
-      await run(browser, o, async ({ page }) => {
+      await runEach(browser, SITE, o, async ({ page }) => {
         await page.emulateMedia({ media: 'print' });
         const display = await page.evaluate(() => getComputedStyle(document.getElementById('site-nav')).display);
         assert(display === 'none', `${JSON.stringify(o)}: nav prints as ${display}`);
@@ -1448,7 +1504,7 @@ const checks = [
     }
   }],
   ['P3-72 four program entries in order (30+ Fit has its own section, not one of them), each with its label, description, price rows and the Payment and cancellation block after them', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+    await run(browser, { path: PROGRAMS }, async ({ page }) => {
       const r = await page.evaluate(() => [...document.querySelectorAll('.programs__item')].map((li) => ({
         name: li.querySelector('h3').textContent,
         label: li.querySelector('.programs__format').textContent,
@@ -1492,7 +1548,7 @@ const checks = [
 
   ['P3-38 price rows: the price is one line, bold, tabular, and sits on the right edge of its row at 320, 390, 1024 and 1440 with no sideways scroll', async (browser) => {
     for (const width of [320, 390, 1024, 1440]) {
-      await run(browser, { width, height: 900 }, async ({ page }) => {
+      await run(browser, { width, height: 900, path: PROGRAMS }, async ({ page }) => {
         const r = await page.evaluate(() => {
           const rows = [...document.querySelectorAll('.prices__row')];
           return {
@@ -1518,29 +1574,29 @@ const checks = [
       const intro = document.querySelector('.programs__intro');
       return { pos: getComputedStyle(intro).position, top: parseFloat(getComputedStyle(intro).top), grid: intro.parentElement.getBoundingClientRect().top + scrollY, rectTop: intro.getBoundingClientRect().top };
     });
-    await run(browser, { width: 1440, height: 900 }, async ({ page }) => {
+    await run(browser, { width: 1440, height: 900, path: PROGRAMS }, async ({ page }) => {
       const s = await state(page);
       assert(s.pos === 'sticky' && s.top === 104, `1440x900: ${s.pos} top ${s.top}`);
       await page.evaluate((y) => window.scrollTo(0, y), s.grid + 200);
       const t = await state(page);
       assert(Math.abs(t.rectTop - 104) <= 1, `1440x900 scrolled: intro top ${t.rectTop}, want 104`);
     });
-    await run(browser, { width: 1024, height: 768 }, async ({ page }) => {
+    await run(browser, { width: 1024, height: 768, path: PROGRAMS }, async ({ page }) => {
       const s = await state(page);
       assert(s.pos === 'sticky', `1024x768: ${s.pos}`);
     });
-    await run(browser, { width: 1440, height: 400 }, async ({ page }) => {
+    await run(browser, { width: 1440, height: 400, path: PROGRAMS }, async ({ page }) => {
       const s = await state(page);
       assert(s.pos === 'static', `1440x400 (short): ${s.pos}`);
     });
-    await run(browser, { width: 390, height: 844 }, async ({ page }) => {
+    await run(browser, { width: 390, height: 844, path: PROGRAMS }, async ({ page }) => {
       const s = await state(page);
       assert(s.pos === 'static', `390x844: ${s.pos}`);
     });
   }],
 
   ['P3-39 the contact form is the target of "Message us": it has id contact-form and tabindex -1, and the link goes to it', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+    await run(browser, { path: CONTACT }, async ({ page }) => {
       const r = await page.evaluate(() => {
         const form = document.getElementById('contact-form');
         const link = document.querySelector('.start__row:last-child a[href="#contact-form"]');
@@ -1552,20 +1608,26 @@ const checks = [
   }],
 
   ['P3-40 phone: the footer lists the phone above the email on the home page and on 404, and the number is a tel link', async (browser) => {
+    const read = (page) => page.evaluate(() => [...document.querySelectorAll('.site-footer__col--contact a')].map((a) => a.textContent + '>' + a.getAttribute('href')));
+    let home = null;
+    await runEach(browser, SITE, {}, async ({ page }) => {
+      const r = await read(page);
+      assert(r.join(' | ') === '(732) 596-7658>tel:+17325967658 | Bounce.Back.Fit.NJ@gmail.com>mailto:Bounce.Back.Fit.NJ@gmail.com', `footer: ${r}`);
+      home = r;
+    });
     await run(browser, {}, async ({ page }) => {
-      const read = () => page.evaluate(() => [...document.querySelectorAll('.site-footer__col--contact a')].map((a) => a.textContent + '>' + a.getAttribute('href')));
-      const home = await read();
-      assert(home.join(' | ') === '(732) 596-7658>tel:+17325967658 | Bounce.Back.Fit.NJ@gmail.com>mailto:Bounce.Back.Fit.NJ@gmail.com', `home footer: ${home}`);
+      await page.goto(BASE + '404.html', { waitUntil: 'load' });
+      const notFound = await read(page);
+      assert(notFound.join() === home.join(), `404 footer: ${notFound}`);
+    });
+    await run(browser, { path: CONTACT }, async ({ page }) => {
       const phoneRow = await page.evaluate(() => document.querySelector('.contact__details .contact__row a[href^="tel:"]').textContent);
       assert(phoneRow === '(732) 596-7658', `contact phone: ${phoneRow}`);
-      await page.goto(BASE + '404.html', { waitUntil: 'load' });
-      const notFound = await read();
-      assert(notFound.join() === home.join(), `404 footer: ${notFound}`);
     });
   }],
 
   ['P3-41 seven "Interested in" boxes in order, the seventh last; each value equals its visible label; the location boxes are unchanged', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+    await run(browser, { path: CONTACT }, async ({ page }) => {
       const r = await page.evaluate(() => {
         const boxes = [...document.querySelectorAll('input[name="interest"]')];
         return {
@@ -1582,7 +1644,7 @@ const checks = [
 
   ['P3-41 the seventh box, "Professional referrals or BBF certification", takes the whole row at 390 and 1440; the two above it still sit two to a row', async (browser) => {
     for (const width of [390, 1440]) {
-      await run(browser, { width, height: 900 }, async ({ page }) => {
+      await run(browser, { width, height: 900, path: CONTACT }, async ({ page }) => {
         const r = await page.evaluate(() => {
           const labels = [...document.querySelectorAll('input[name="interest"]')].map((i) => i.closest('label.chip'));
           const rects = labels.map((l) => l.getBoundingClientRect());
@@ -1615,7 +1677,7 @@ const checks = [
       [['Personal Training', 'Professional referrals or BBF certification'], true],
     ];
     for (const [chips, shown] of cases) {
-      await run(browser, {}, async ({ page }) => {
+      await run(browser, { path: CONTACT }, async ({ page }) => {
         await fillAll(page);
         for (const chip of chips) await page.locator('label.chip', { hasText: chip }).click();
         await submit(page);
@@ -1631,7 +1693,7 @@ const checks = [
     const cases = all.map((one) => [[one], `Interested in: ${one}\n\n`]);
     cases.push([all, `Interested in: ${all.join(', ')}\n\n`]);
     for (const [ticks, prefix] of cases) {
-      await run(browser, {}, async ({ page, mock }) => {
+      await run(browser, { path: CONTACT }, async ({ page, mock }) => {
         await fillAll(page);
         for (const t of ticks) await page.locator('label.chip', { hasText: t }).click();
         await submit(page);
@@ -1644,7 +1706,7 @@ const checks = [
   }],
 
   ['P3-39 "Message us" before a send: the form takes focus with no ring, no box is ticked, and the form starts under the header', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       await page.click('[data-message-us]');
       await settle();
       const r = await page.evaluate(() => {
@@ -1668,7 +1730,7 @@ const checks = [
   }],
 
   ['P3-39 "Message us" after a send: the form comes back empty of message and boxes, takes focus, and starts under the header', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       await fillAll(page);
       await page.locator('label.chip', { hasText: 'Team Training' }).click();
       await submit(page);
@@ -1699,7 +1761,7 @@ const checks = [
   }],
 
   ['P3-40 failed send: the notice is the owner-approved sentence, with the phone number as a tel link and the e-mail as a mailto link', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       mock.mode = 'abort';
       await fillAll(page);
       await submit(page);
@@ -1720,7 +1782,7 @@ const checks = [
   }],
 
   ['P3-40 contact details and footer: Phone is a tel link, Hours has its three lines, and the footer shows the same number above the e-mail', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+    await run(browser, { path: CONTACT }, async ({ page }) => {
       const r = await page.evaluate(() => {
         const rows = [...document.querySelectorAll('.contact__details .contact__row')];
         const hours = rows.find((row) => row.querySelector('dt').textContent === 'Hours').querySelector('dd');
@@ -1739,7 +1801,7 @@ const checks = [
   }],
 
   ['P3-37 every price on the page is one of the owner\'s price-list amounts, in page order; no TBD; the payment lines are the owner\'s', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+    await run(browser, { path: PROGRAMS }, async ({ page }) => {
       const r = await page.evaluate(() => {
         const text = document.body.innerText;
         const payment = [...document.querySelectorAll('.programs__payment p:not(.label)')].map((p) => p.textContent);
@@ -1755,7 +1817,7 @@ const checks = [
     });
   }],
 
-  ['P3-42 structured data: valid JSON, telephone on the organization and both studios, opening hours on both studios, the five offers named and described as on the page (30+ Fit: its section\'s lead and two paragraphs), the owner as employee, no price anywhere', async (browser) => {
+  ['P3-42 structured data: valid JSON, telephone on the organization and both studios, opening hours on both studios, the five offers named and described as on the programs page (30+ Fit: its section\'s lead and two paragraphs), the owner as employee, no price anywhere', async (browser) => {
     await run(browser, {}, async ({ page }) => {
       const raw = await page.evaluate(() => document.querySelector('script[type="application/ld+json"]').textContent);
       const data = JSON.parse(raw);
@@ -1767,6 +1829,7 @@ const checks = [
       const want = ['Monday,Tuesday,Wednesday,Thursday,Friday 06:00-21:00', 'Saturday,Sunday 08:00-13:00'];
       for (const x of studios) assert(JSON.stringify(hours(x)) === JSON.stringify(want), `${x.name} hours: ${hours(x)}`);
       assert(!/"price/i.test(raw), 'a price field is in the structured data');
+      await page.goto(BASE + PROGRAMS, { waitUntil: 'load' });  // the offer descriptions are on the programs page
       const page2 = await page.evaluate(() => [...document.querySelectorAll('.programs__item')].map((li) => ({
         name: li.querySelector('h3').textContent,
         desc: li.querySelector(':scope > p:not(.programs__format):not(.programs__ask)').textContent,
@@ -1788,7 +1851,7 @@ const checks = [
 
   ['P3-46 header row at 320, 360, 375, 390, 414, 768, 1024 and 1440: one row, no sideways scroll, at least 8px between the brand, the button and Menu (or the nav); the wordmark is one line at 1024', async (browser) => {
     for (const width of [320, 360, 375, 390, 414, 768, 1024, 1440]) {
-      await run(browser, { width, height: 800 }, async ({ page }) => {
+      await runEach(browser, SITE, { width, height: 800 }, async ({ page }) => {
         const r = await page.evaluate(() => {
           const q = (sel) => document.querySelector(sel);
           const cta = q('.site-header__cta').getBoundingClientRect();
@@ -1818,7 +1881,7 @@ const checks = [
 
   ['P3-46 header button: "Trial Session" below 30rem and "Book a Trial Session" from 30rem; its accessible name is "Book a Trial Session" at every width', async (browser) => {
     for (const width of [320, 414, 480, 768]) {
-      await run(browser, { width, height: 800 }, async ({ page }) => {
+      await runEach(browser, SITE, { width, height: 800 }, async ({ page }) => {
         const r = await page.evaluate(() => ({
           leadW: Math.round(document.querySelector('.site-header__cta-lead').getBoundingClientRect().width),
           name: document.querySelector('.site-header__cta').textContent.replace(/\s+/g, ' ').trim(),
@@ -1847,7 +1910,7 @@ const checks = [
       assert(r.hero === 'Complimentary 45-minute trial session at Woodbridge, for Personal Training and Tribe Training Membership.', `hero: ${r.hero}`);
       await page.goto(BASE + '404.html', { waitUntil: 'load' });
       assert(!(await page.evaluate(() => /free trial/i.test(document.body.innerText))), '404 page says "free trial"');
-      await page.goto(BASE, { waitUntil: 'load' });
+      await page.goto(BASE + CONTACT, { waitUntil: 'load' });
       await fillAll(page);
       await submit(page);
       await waitForStatus(page);
@@ -1859,8 +1922,8 @@ const checks = [
     });
   }],
 
-  ['P3-47 30+ Fit section: the label, title, lead, two paragraphs, three facts, three price rows ("Trial week · promotion" first, $29), two muted notes, the button "Ask about 30+ Fit" (ticks and focuses 30+ Fit, at least 44px tall) and the call line (a tel link, at least 44px tall)', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+  ['P3-47 30+ Fit section: the label, title, lead, two paragraphs, three facts, three price rows ("Trial week · promotion" first, $29), two muted notes, the button "Ask about 30+ Fit" (a link to the contact form with 30+ Fit ticked, at least 44px tall) and the call line (a tel link, at least 44px tall)', async (browser) => {
+    await run(browser, { path: PROGRAMS }, async ({ page, mock }) => {
       const r = await page.evaluate(() => {
         const sec = document.getElementById('thirty-plus-fit');
         const intro = sec.querySelector('.split__intro');
@@ -1898,23 +1961,25 @@ const checks = [
       assert(r.prices.join(' ; ') === 'Trial week · promotion | $29 ; 2 sessions per week | $379 per month ; 3 sessions per week | $549 per month', `price rows: ${r.prices}`);
       assert(r.notes.join(' | ') === 'A monthly subscription, with classes at both studios. | The usual trial is one complimentary class.', `muted lines: ${r.notes.join(' | ')}`);
       assert(r.noteColors.every((c) => c === 'rgb(75, 85, 99)'), `muted line colours: ${r.noteColors}`);
-      assert(r.btn.text === 'Ask about 30+ Fit' && r.btn.href === '#contact-form' && r.btn.prefill === '30+ Fit' && r.btn.primary, `button: ${JSON.stringify(r.btn)}`);
+      assert(r.btn.text === 'Ask about 30+ Fit' && r.btn.href === '/contact/?interest=30%2B%20Fit#contact-form' && r.btn.prefill === null && r.btn.primary, `button: ${JSON.stringify(r.btn)}`);
       assert(r.btn.height >= 44, `button hit height: ${r.btn.height}`);
       assert(r.callText === 'Or call (732) 596-7658.' && r.callHref === 'tel:+17325967658', `call line: ${r.callText} ${r.callHref}`);
       assert(r.callHit >= 44, `call hit height: ${r.callHit}`);
       assert(!r.oldLink, '"Ask about the 30+ Fit trial week" is still on the page');
       await page.click('#thirty-plus-fit a.btn');
+      await page.waitForURL('**/contact/**');
       await sleep(1000);
-      const s = await prefillState(page);
+      const s = await arrivalState(page);
+      assert(s.address === '/contact/?interest=30%2B%20Fit#contact-form', `address: ${s.address}`);
       assert(s.ticked === '30+ Fit', `ticked: ${s.ticked}`);
-      assert(s.focus === 'interest=30+ Fit', `focus on: ${s.focus}`);
+      assert(!s.boxFocused, 'a box is focused: the arrival does not move focus onto it');
       assert(s.legendTop >= s.header, `Interested in legend ${s.legendTop} under header ${s.header}`);
       assert(mock.posts.length === 0, `requests: ${mock.posts.length}`);
     });
   }],
 
   ['P3-48 studio notes: Woodbridge has one note and Metuchen two, each between its address and Directions, in the small muted note style', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+    await run(browser, { path: CONTACT }, async ({ page }) => {
       const r = await page.evaluate(() => [...document.querySelectorAll('.contact__details .contact__row')].filter((row) => row.querySelector('address')).map((row) => ({
         place: row.querySelector('dt').textContent,
         kids: [...row.querySelector('dd').children].map((c) => c.tagName + (c.classList.contains('contact__note') ? '.note' : '')),
@@ -1932,7 +1997,7 @@ const checks = [
   }],
 
   ['P3-49 payment and cancellation: five lines in the owner\'s order; "emailing us" is the only link in the block, a mailto link to the studio address', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+    await run(browser, { path: PROGRAMS }, async ({ page }) => {
       const r = await page.evaluate(() => {
         const box = document.querySelector('.programs__payment');
         return {
@@ -1947,7 +2012,7 @@ const checks = [
   }],
 
   ['P3-50 About: the studio belief is the lead under the title and above "Our Mission", in the lead style on the dark surface', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+    await run(browser, { path: ABOUT }, async ({ page }) => {
       const r = await page.evaluate(() => {
         const lead = document.querySelector('#about .about__lead');
         return {
@@ -1959,7 +2024,7 @@ const checks = [
           surface: getComputedStyle(lead.closest('section')).backgroundColor,
         };
       });
-      assert(r.afterTitle === 'H2 About Bounce Back Fitness', `after: ${r.afterTitle}`);
+      assert(r.afterTitle === 'H1 About Bounce Back Fitness', `after: ${r.afterTitle}`);
       assert(r.beforeColumns === 'grid', `before: ${r.beforeColumns}`);  // the grid holds Our Mission and the owner
       assert(r.text === 'We believe that you shouldn’t be forced into fitness. It is a celebration of your ability. And an effort to create new strength. That’s our focus.', `text: ${r.text}`);
       assert(r.leadClass, 'not the lead component');
@@ -1968,21 +2033,27 @@ const checks = [
   }],
 
   ['P3-46 "free" describes the trial nowhere (hero, How to start, header, footer, sent panel, JSON-LD) on either page; the Contact sentence "free consultation" stays', async (browser) => {
+    const read = (page) => page.evaluate(() => {
+      const txt = (sel) => [...document.querySelectorAll(sel)].map((n) => n.textContent).join(' ');
+      const ld = document.querySelector('script[type="application/ld+json"]');
+      return {
+        trial: [txt('.hero'), txt('.start'), txt('.site-header'), txt('.site-footer'), txt('.contact__status-book'), ld ? ld.textContent : '']
+          .filter((t) => /\bfree\b/i.test(t)),
+        contact: txt('#contact .lead'),
+      };
+    });
+    await runEach(browser, SITE, {}, async ({ page }) => {
+      const r = await read(page);
+      assert(r.trial.length === 0, `"free" in the trial areas: ${r.trial.length} block(s)`);
+    });
+    await run(browser, { path: CONTACT }, async ({ page }) => {
+      const r = await read(page);
+      assert(r.trial.length === 0, `contact: "free" in the trial areas: ${r.trial.length} block(s)`);
+      assert(r.contact === 'Ready to start your fitness journey? Ask about memberships, training plans, or a free consultation.', `contact lead: ${r.contact}`);
+    });
     await run(browser, {}, async ({ page }) => {
-      const read = () => page.evaluate(() => {
-        const txt = (sel) => [...document.querySelectorAll(sel)].map((n) => n.textContent).join(' ');
-        const ld = document.querySelector('script[type="application/ld+json"]');
-        return {
-          trial: [txt('.hero'), txt('.start'), txt('.site-header'), txt('.site-footer'), txt('.contact__status-book'), ld ? ld.textContent : '']
-            .filter((t) => /\bfree\b/i.test(t)),
-          contact: txt('#contact .lead'),
-        };
-      });
-      const home = await read();
-      assert(home.trial.length === 0, `"free" in the trial areas: ${home.trial.length} block(s)`);
-      assert(home.contact === 'Ready to start your fitness journey? Ask about memberships, training plans, or a free consultation.', `contact lead: ${home.contact}`);
       await page.goto(BASE + '404.html', { waitUntil: 'load' });
-      const notFound = await read();
+      const notFound = await read(page);
       assert(notFound.trial.length === 0, `404: "free" in the trial areas: ${notFound.trial.length} block(s)`);
     });
   }],
@@ -2015,7 +2086,7 @@ const checks = [
 
   ['large text: below 17rem of text size the header button leaves the row, and its copy is the last item of the menu; at the default size the copy stays hidden and the button stays; Menu stays inside the gutter', async (browser) => {
     for (const [width, fontSize] of [[390, 16], [320, 24], [390, 24], [320, 32]]) {
-      await run(browser, { width, height: 800, fontSize }, async ({ page }) => {
+      await runEach(browser, SITE, { width, height: 800, fontSize }, async ({ page }) => {
         const large = fontSize > 16;
         const before = await page.evaluate(() => ({
           cta: getComputedStyle(document.querySelector('.site-header__cta')).display,
@@ -2049,12 +2120,12 @@ const checks = [
       return { columns: new Set(boxes.map((b) => Math.round(b.left))).size, past: Math.max(...boxes.map((b) => b.right)) - form.right };
     });
     for (const width of [320, 390]) {
-      await run(browser, { width, height: 844 }, async ({ page }) => {
+      await run(browser, { width, height: 844, path: CONTACT }, async ({ page }) => {
         const r = await chips(page);
         assert(r.columns === 2, `default size at ${width}: ${r.columns} chip columns`);
       });
     }
-    await run(browser, { width: 390, height: 844, fontSize: 24 }, async ({ page }) => {
+    await run(browser, { width: 390, height: 844, fontSize: 24, path: CONTACT }, async ({ page }) => {
       const r = await chips(page);
       assert(r.columns === 1, `24px text at 390: ${r.columns} chip columns`);
       assert(r.past <= 1, `24px text at 390: a chip runs ${r.past}px past the form edge`);
@@ -2062,7 +2133,7 @@ const checks = [
   }],
 
   ['P3-54 client stories: story 1 quotes "Things that I couldn’t do 10 years ago…"; story 3 is "Shoulder Rehab", attributed to "Client, after rotator cuff surgery", with the same title in its link name, frame title and no-script text', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+    await run(browser, { path: TESTIMONIALS }, async ({ page }) => {
       const r = await page.evaluate(() => [...document.querySelectorAll('.story')].map((s) => ({
         theme: s.querySelector('.story__theme').textContent,
         quote: s.querySelector('blockquote p').textContent,
@@ -2077,14 +2148,14 @@ const checks = [
       assert(r[2].title === 'Client testimonial: Shoulder Rehab' && r[2].label === 'Play video: Client testimonial: Shoulder Rehab', `story 3 titles: ${r[2].title} / ${r[2].label}`);
       assert(!(await page.content()).includes('Shoulder pain'), 'the title "Shoulder pain" is still on the page');
     });
-    await run(browser, { js: false }, async ({ page }) => {
-      const text = await page.evaluate(() => document.querySelectorAll('.yt-lite__no-js')[3].textContent);  // 0 is the hero video
+    await run(browser, { js: false, path: TESTIMONIALS }, async ({ page }) => {
+      const text = await page.evaluate(() => document.querySelectorAll('.yt-lite__no-js')[2].textContent);  // the four stories on this page, in order: story 3 is index 2
       assert(text === 'Play video on YouTube: Client testimonial: Shoulder Rehab (opens in a new tab)', `no-JavaScript text: ${text}`);
     });
   }],
 
-  ['P3-55 the two trial buttons differ: the 30+ Fit row reads "Ask about 30+ Fit" (its hidden words are "trial week"); only the question row reads "Message us"', async (browser) => {
-    await run(browser, { width: 390, height: 844 }, async ({ page }) => {
+  ['P3-55 the two trial buttons differ on Home and Programs: the 30+ Fit row reads "Ask about 30+ Fit" (its hidden words are "trial week") and links to the contact form with 30+ Fit; only the question row reads "Message us"', async (browser) => {
+    await runEach(browser, SITE, { width: 390, height: 844 }, async ({ page }) => {
       const r = await page.evaluate(() => [...document.querySelectorAll('.start__row .btn')].map((a) => ({
         shown: [...a.childNodes].filter((n) => !(n.classList && n.classList.contains('visually-hidden'))).map((n) => n.textContent).join('').trim(),
         name: a.textContent.replace(/\s+/g, ' ').trim(),
@@ -2093,25 +2164,25 @@ const checks = [
       })));
       assert(r.length === 3, `buttons: ${r.length}`);
       assert(r[1].shown === 'Ask about 30+ Fit' && r[1].name === 'Ask about 30+ Fit trial week', `30+ Fit button: ${JSON.stringify(r[1])}`);
-      assert(r[1].prefill === '30+ Fit' && r[1].href === '#contact-form', `30+ Fit button target: ${JSON.stringify(r[1])}`);
-      assert(r[2].shown === 'Message us' && r[2].name === 'Message us' && r[2].prefill === null, `question button: ${JSON.stringify(r[2])}`);
+      assert(r[1].prefill === null && r[1].href === '/contact/?interest=30%2B%20Fit#contact-form', `30+ Fit button target: ${JSON.stringify(r[1])}`);
+      assert(r[2].shown === 'Message us' && r[2].name === 'Message us' && r[2].prefill === null && r[2].href === '/contact/#contact-form', `question button: ${JSON.stringify(r[2])}`);
       assert(r.filter((x) => x.shown === 'Message us').length === 1, 'more than one "Message us" button in the trial section');
     });
   }],
 
-  ['P3-55 "Message us" keeps the boxes an earlier link ticked: after a Team Training link it leaves Team Training ticked, and the sent message says so', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
-      await page.click('a[data-prefill-interest="Team Training"]');
+  ['P3-55 "Message us" keeps the boxes an earlier link ticked: after the 30+ Fit prefill link on the contact page it leaves 30+ Fit ticked, and the sent message says so', async (browser) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
+      await page.click('a[data-prefill-interest="30+ Fit"]');
       await settle();
       await page.click('[data-message-us]');
       await settle();
       const ticked = await page.evaluate(() => [...document.querySelectorAll('input[type="checkbox"]:checked')].map((i) => i.value).join());
-      assert(ticked === 'Team Training', `ticked after "Message us": ${ticked}`);
+      assert(ticked === '30+ Fit', `ticked after "Message us": ${ticked}`);
       await fillAll(page);
       await submit(page);
       await waitForStatus(page);
       const message = new URLSearchParams(mock.posts[0].postData()).get(KEYS.message);
-      assert(message === 'Interested in: Team Training\n\n' + TYPED.message, `message: ${JSON.stringify(message)}`);
+      assert(message === 'Interested in: 30+ Fit\n\n' + TYPED.message, `message: ${JSON.stringify(message)}`);
     });
   }],
 
@@ -2149,7 +2220,7 @@ const checks = [
   }],
 
   ['P3-57 Programs: the studio paragraph is the lead under "Our Programs" and above "All have the focus of:", unchanged; "Your Journey" is gone and About has no column left', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+    await run(browser, { path: PROGRAMS }, async ({ page }) => {
       const r = await page.evaluate(() => {
         const lead = document.querySelector('#programs .programs__lead');
         return {
@@ -2170,20 +2241,20 @@ const checks = [
 
   ['P3-57 and P3-73 About: title, belief lead, then the grid holding "Our Mission" (at the text measure) and the owner, then the three numbers, at 390 and 1440', async (browser) => {
     for (const width of [390, 1440]) {
-      await run(browser, { width, height: 900 }, async ({ page }) => {
+      await run(browser, { width, height: 900, path: ABOUT }, async ({ page }) => {
         const r = await page.evaluate(() => {
           const sec = document.getElementById('about');
           const mission = sec.querySelector('.about__mission');
           const p = mission.querySelector('p');
           return {
             kids: [...sec.querySelector('.container').children].map((c) => c.tagName.toLowerCase() + '.' + c.className.split(' ')[0]).join(','),
-            heading: mission.querySelector('h3').textContent,
+            heading: mission.querySelector('h2').textContent,
             width: p.getBoundingClientRect().width,
             measure: parseFloat(getComputedStyle(p).maxWidth),
             belowMission: document.querySelector('.stats').getBoundingClientRect().top >= mission.getBoundingClientRect().bottom,
           };
         });
-        assert(r.kids === 'h2.section__title,p.lead,div.grid,dl.stats', `${width}: About children ${r.kids}`);
+        assert(r.kids === 'h1.section__title,p.lead,div.grid,dl.stats', `${width}: About children ${r.kids}`);
         assert(r.heading === 'Our Mission', `${width}: heading ${r.heading}`);
         assert(r.width <= r.measure + 1, `${width}: Our Mission is ${r.width}px, measure ${r.measure}px`);
         assert(r.belowMission, `${width}: the numbers are not below Our Mission`);
@@ -2192,7 +2263,7 @@ const checks = [
   }],
 
   ['P3-58 the message hint: under the "Message (required)" label in the hint style; the textarea is described by it, and by its error while the field is invalid', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       const r = await page.evaluate(() => {
         const hint = document.getElementById('contact-message-hint');
         const ta = document.getElementById('contact-message');
@@ -2225,10 +2296,11 @@ const checks = [
     });
   }],
 
-  ['P3-59 large text: at 320, 360, 390 and 414 wide with browser text at 16, 24 and 32px, no page scrolls sideways and the Menu button is on screen (home page; 404 at 320 and 390 with 24 and 32px)', async (browser) => {
+  ['P3-59 large text: at 320, 360, 390 and 414 wide with browser text at 16, 24 and 32px, no page scrolls sideways and the Menu button is on screen (home page, with the menu opened; 404 at 320 and 390 with 24 and 32px; the other four pages at 320 and 390 with 24 and 32px; the contact form with messages and after a send at 320 with 32px)', async (browser) => {
     const cases = [];
     for (const width of [320, 360, 390, 414]) for (const fontSize of [16, 24, 32]) cases.push({ width, fontSize, path: '' });
     for (const width of [320, 390]) for (const fontSize of [24, 32]) cases.push({ width, fontSize, path: '404.html' });
+    for (const path of [PROGRAMS, TESTIMONIALS, ABOUT, CONTACT, PROFESSIONALS]) for (const [width, fontSize] of [[320, 24], [320, 32], [390, 24]]) cases.push({ width, fontSize, path });
     for (const c of cases) {
       await run(browser, { width: c.width, height: 800, fontSize: c.fontSize, path: c.path }, async ({ page }) => {
         const label = `${c.path || 'home'} ${c.width}px at ${c.fontSize}px`;
@@ -2241,12 +2313,15 @@ const checks = [
           assert(r.left >= 0 && r.right <= r.cw, `${label} ${what}: Menu button ${r.left}-${r.right}`);
         };
         check(await measure(), 'page');
-        if (c.path) return;
-        await page.click('.nav-toggle');
-        await page.waitForFunction(() => document.querySelector('.nav-toggle').getAttribute('aria-expanded') === 'true');
-        check(await measure(), 'menu open');
-        await page.click('.nav-toggle');
-        if (c.width !== 320 || c.fontSize !== 32) return;
+        if (c.path !== '') {
+          if (c.path !== CONTACT || c.width !== 320 || c.fontSize !== 32) return;
+        } else {
+          await page.click('.nav-toggle');
+          await page.waitForFunction(() => document.querySelector('.nav-toggle').getAttribute('aria-expanded') === 'true');
+          check(await measure(), 'menu open');
+          await page.click('.nav-toggle');
+          return;
+        }
         await fillAll(page, { email: 'dana@' });
         await submit(page);
         await settle();
@@ -2260,7 +2335,7 @@ const checks = [
   }],
 
   ['P3-64 fourth story "Any Age": the owner’s introduction tile and its three quotes, word for word, with their attributions; the tile loads its player in place', async (browser) => {
-    await run(browser, {}, async ({ page }) => {
+    await run(browser, { path: TESTIMONIALS }, async ({ page }) => {
       await page.route(/youtube-nocookie\.com/, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '' }));
       const r = await page.evaluate(() => {
         const s = document.querySelectorAll('.story')[3];
@@ -2276,7 +2351,7 @@ const checks = [
       assert(r.id === 'CXC3ZJUSunA' && r.href === 'https://www.youtube.com/watch?v=CXC3ZJUSunA', `video: ${r.id} ${r.href}`);
       assert(r.title === 'The owner’s introduction, with two long-time clients', `title: ${r.title}`);
       assert(r.label === 'Play video: The owner’s introduction, with two long-time clients', `label: ${r.label}`);
-      assert(r.poster === 'assets/img/video-owner-intro.jpg' && r.webp === 'assets/img/video-owner-intro.webp', `poster: ${r.poster} ${r.webp}`);
+      assert(r.poster === '/assets/img/video-owner-intro.jpg' && r.webp === '/assets/img/video-owner-intro.webp', `poster: ${r.poster} ${r.webp}`);  // root-relative: this page is in /testimonials/
       const want = [
         ['“Any age, we’re not thinking about limits.”', 'Phillip Clermont, owner'],
         ['“I don’t squat very much because my knees hurt a lot when I do that, but they know that. The trainers here know that, and they designed a program around that. So they challenge it but they don’t go too far.”', 'Client turning 68, training here since 2014'],
@@ -2290,15 +2365,15 @@ const checks = [
       assert(src.startsWith('https://www.youtube-nocookie.com/embed/CXC3ZJUSunA?autoplay=1'), `frame src: ${src}`);
       assert(frameTitle === 'The owner’s introduction, with two long-time clients', `frame title: ${frameTitle}`);
     });
-    await run(browser, { js: false }, async ({ page }) => {
-      const text = await page.evaluate(() => document.querySelectorAll('.yt-lite__no-js')[4].textContent);  // 0 is the hero video, 4 the fourth story
+    await run(browser, { js: false, path: TESTIMONIALS }, async ({ page }) => {
+      const text = await page.evaluate(() => document.querySelectorAll('.yt-lite__no-js')[3].textContent);  // the four stories on this page: the fourth is index 3
       assert(text === 'Play video on YouTube: The owner’s introduction, with two long-time clients (opens in a new tab)', `no-JavaScript text: ${text}`);
     });
   }],
 
   ['P3-64 fourth story layout: below 48rem the tile, then the words, full width; from 48rem the tile in the left half, the words in the right half, tops aligned, the theme across the row; no page scrolls sideways', async (browser) => {
     for (const width of [320, 390, 768, 1024, 1440]) {
-      await run(browser, { width, height: 900 }, async ({ page }) => {
+      await run(browser, { width, height: 900, path: TESTIMONIALS }, async ({ page }) => {
         const r = await page.evaluate(() => {
           const s = document.querySelectorAll('.story')[3];
           const t = s.querySelector('.yt-lite').getBoundingClientRect();
@@ -2333,7 +2408,7 @@ const checks = [
       'Goldman Sachs 10,000 Small Businesses scholar',
     ];
     for (const width of [390, 1280, 1440]) {
-      await run(browser, { width, height: 900 }, async ({ page }) => {
+      await run(browser, { width, height: 900, path: ABOUT }, async ({ page }) => {
         const r = await page.evaluate(() => {
           const owner = document.querySelector('#about .about__owner');
           const mission = document.querySelector('#about .about__mission');
@@ -2342,7 +2417,7 @@ const checks = [
           const box = (el) => el.getBoundingClientRect();
           return {
             kids: [...owner.children].map((c) => c.tagName.toLowerCase()).join(),
-            name: owner.querySelector('h3').textContent,
+            name: owner.querySelector('h2').textContent,
             label: owner.querySelector('.label').textContent,
             quote: p.textContent, lead: p.classList.contains('lead'),
             credits: [...owner.querySelectorAll('.about__credits li')].map((li) => li.textContent),
@@ -2353,7 +2428,7 @@ const checks = [
             stats: [...document.querySelectorAll('.stats__item')].map((i) => i.querySelector('.stats__value').textContent + ' ' + i.querySelector('.label').textContent),
           };
         });
-        assert(r.kids === 'h3,p,blockquote,ul', `${width}: owner children ${r.kids}`);
+        assert(r.kids === 'h2,p,blockquote,ul', `${width}: owner children ${r.kids}`);
         assert(r.name === 'Phillip Clermont' && r.label === 'Owner', `${width}: name ${r.name}, label ${r.label}`);
         assert(r.quote === '“We’re here to empower you. We are not here to save you.”' && r.lead, `${width}: quote ${r.quote} lead ${r.lead}`);
         assert(JSON.stringify(r.credits) === JSON.stringify(credits), `${width}: credits ${JSON.stringify(r.credits)}`);
@@ -2368,11 +2443,23 @@ const checks = [
     }
   }],
 
-  ['P3-78 section titles: one size for every section title at 1024 and 1440; no title breaks inside a word at 320, 390, 1024 and 1440; "For professionals" is one line from 1024, above its lead and rows, which sit side by side', async (browser) => {
+  ['P3-78 section titles: one size for every section title on every page at 1024 and 1440; no title breaks inside a word at 320, 390, 1024 and 1440; "For professionals" is one line from 1024, above its lead and rows, which sit side by side', async (browser) => {
+    const titleIds = {
+      '': 'hero-title,plan-title,home-fit-title,home-programs-title,home-story-title,start-title',
+      [PROGRAMS]: 'fit-title,programs-title,start-title',
+      [TESTIMONIALS]: 'testimonials-title,start-title',
+      [ABOUT]: 'about-title,how-title,start-title',
+      [CONTACT]: 'contact-title,start-title',
+      [PROFESSIONALS]: 'professionals-title',
+    };
+    const sizesByWidth = {};
     for (const width of [320, 390, 1024, 1440]) {
-      await run(browser, { width, height: 900 }, async ({ page }) => {
-        const r = await page.evaluate(() => {
-          const titles = [...document.querySelectorAll('main h2')];
+      await runEach(browser, Object.keys(titleIds), { width, height: 900 }, async ({ page, path }) => {
+        const isPros = path === PROFESSIONALS;
+        const r = await page.evaluate((isPros) => {
+          // Section titles are the visible h1 and h2 of the page, not the h2 headings styled as h3 (story themes, Our Mission, the owner)
+          // and not the hidden h1 of the programs page.
+          const titles = [...document.querySelectorAll('main h1, main h2')].filter((h) => !h.classList.contains('h3') && !h.classList.contains('visually-hidden'));
           // A word is broken when its letters sit on more than one line.
           const broken = [];
           for (const h of titles) {
@@ -2386,26 +2473,33 @@ const checks = [
               }
             }
           }
-          const pros = document.getElementById('professionals');
-          const h2 = pros.querySelector('h2');
-          const range = document.createRange();
-          range.selectNodeContents(h2);
-          const box = (el) => { const b = el.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right }; };
-          return {
+          const out = {
             ids: titles.map((h) => h.id).join(),
-            sizes: [...document.querySelectorAll('main .section__title')].map((h) => `${h.id} ${getComputedStyle(h).fontSize}`),
+            sizes: [...document.querySelectorAll('main .section__title')].map((h) => getComputedStyle(h).fontSize),
             broken,
-            prosLines: new Set([...range.getClientRects()].map((b) => Math.round(b.top))).size,
-            prosParent: h2.parentElement.className,
-            h2: box(h2), lead: box(pros.querySelector('.lead')), rows: box(pros.querySelector('.split__body')),
           };
-        });
-        assert(r.ids === 'plan-title,how-title,fit-title,programs-title,start-title,testimonials-title,about-title,contact-title,professionals-title', `${width}: titles ${r.ids}`);
-        assert(r.broken.length === 0, `${width}: a title breaks inside a word: ${r.broken.join('; ')}`);
+          if (isPros) {
+            const pros = document.getElementById('professionals');
+            const h1 = pros.querySelector('h1');
+            const range = document.createRange();
+            range.selectNodeContents(h1);
+            const box = (el) => { const b = el.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right }; };
+            Object.assign(out, {
+              prosLines: new Set([...range.getClientRects()].map((b) => Math.round(b.top))).size,
+              prosParent: h1.parentElement.className,
+              h1: box(h1), lead: box(pros.querySelector('.lead')), rows: box(pros.querySelector('.split__body')),
+            });
+          }
+          return out;
+        }, isPros);
+        assert(r.ids === titleIds[path], `${width} ${path || 'home'}: titles ${r.ids}`);
+        assert(r.broken.length === 0, `${width} ${path || 'home'}: a title breaks inside a word: ${r.broken.join('; ')}`);
+        assert(r.sizes.length > 0, `${width} ${path || 'home'}: no section titles`);
+        sizesByWidth[width] = [...(sizesByWidth[width] || []), ...r.sizes];
+        if (!isPros) return;
         assert(r.prosParent === 'container', `${width}: the For professionals title is inside "${r.prosParent}", not above the grid`);
-        assert(r.lead.top >= r.h2.bottom, `${width}: the lead is not under the title`);
+        assert(r.lead.top >= r.h1.bottom, `${width}: the lead is not under the title`);
         if (width >= 1024) {
-          assert(r.sizes.length === 7 && new Set(r.sizes.map((x) => x.split(' ')[1])).size === 1, `${width}: section titles differ in size: ${r.sizes.join(', ')}`);
           assert(r.prosLines === 1, `${width}: "For professionals" takes ${r.prosLines} lines`);
           assert(r.rows.left > r.lead.right - 1 && Math.abs(r.rows.top - r.lead.top) <= 2, `${width}: lead and rows are not side by side: ${JSON.stringify([r.lead, r.rows])}`);
         } else {
@@ -2413,20 +2507,34 @@ const checks = [
         }
       });
     }
+    for (const width of [1024, 1440]) {
+      const sizes = [...new Set(sizesByWidth[width])];
+      assert(sizes.length === 1, `${width}: section titles differ in size: ${sizes.join(', ')}`);
+    }
   }],
 
-  ['P3-65 budgets: css/styles.css under 48,000 bytes; js/main.js under 16,000 bytes and 340 lines', async () => {
+  ['P3-65 budgets: css/styles.css under 50,000 bytes (raised from 48,000 by P3-88, one stylesheet for six pages); js/main.js under 16,000 bytes and 340 lines', async () => {
     const root = path.resolve(__dirname, '..');  // this file is tests/form.test.js (.build/tests links to it)
     const css = fs.statSync(path.join(root, 'css', 'styles.css')).size;
     const js = fs.readFileSync(path.join(root, 'js', 'main.js'), 'utf8');
-    assert(css < 48000, `css is ${css} bytes`);
+    assert(css < 50000, `css is ${css} bytes`);
     assert(Buffer.byteLength(js, 'utf8') < 16000, `js is ${Buffer.byteLength(js, 'utf8')} bytes`);
     assert(js.split('\n').length < 340, `js is ${js.split('\n').length} lines`);
   }],
 
-  ['P3-68 page order: main holds the sections in the spec order; #programs is a group of 30+ Fit then Our Programs; "Programs" (nav) and "View Programs" (hero) land on it with the 30+ Fit title below the header; the surfaces follow P3-68', async (browser) => {
-    await run(browser, { width: 1440, height: 900 }, async ({ page }) => {
-      const r = await page.evaluate(() => {
+  ['P3-68 page order: each page holds its sections in the spec order; #programs is a group of 30+ Fit then Our Programs; the surfaces follow P3-68; "Programs" (nav) and "View Programs" (hero) on the home page land on /programs/ with the 30+ Fit title below the header', async (browser) => {
+    const paper = 'rgb(255, 255, 255)', alt = 'rgb(243, 244, 246)';
+    const pages = {
+      '': { main: 'section#top,section#plan,section#home-fit,section#home-programs,section#home-story,section.start-section', surfaces: ['#plan', '#home-fit', '#home-programs', '#home-story', '.start-section'], want: [paper, alt, paper, alt, alt] },
+      [PROGRAMS]: { main: 'h1.visually-hidden,div#programs,section.start-section', surfaces: ['#thirty-plus-fit', 'section.programs', '.start-section'], want: [paper, alt, alt] },
+      [TESTIMONIALS]: { main: 'section#testimonials,section.start-section', surfaces: [], want: [] },
+      [ABOUT]: { main: 'section#about,section#how-we-train,section.start-section', surfaces: ['#how-we-train', '.start-section'], want: [paper, alt] },
+      [CONTACT]: { main: 'section#contact,section.start-section', surfaces: [], want: [] },
+      [PROFESSIONALS]: { main: 'section#professionals', surfaces: ['#professionals'], want: [paper] },
+    };
+    await runEach(browser, Object.keys(pages), { width: 1440, height: 900 }, async ({ page, path }) => {
+      const spec = pages[path];
+      const r = await page.evaluate((surfaces) => {
         const bg = (el) => {
           for (let e = el; e; e = e.parentElement) {
             const c = getComputedStyle(e).backgroundColor;
@@ -2438,26 +2546,28 @@ const checks = [
         const programs = document.getElementById('programs');
         return {
           main: [...document.querySelector('main').children].map(id).join(','),
-          group: [programs.tagName.toLowerCase(), programs.getAttribute('role'), programs.getAttribute('aria-label')].join('|'),
-          groupKids: [...programs.children].map(id).join(','),
-          surfaces: ['#plan', '#how-we-train', '#thirty-plus-fit', 'section.programs', '#professionals'].map((s) => bg(document.querySelector(s))),
+          group: programs ? [programs.tagName.toLowerCase(), programs.getAttribute('role'), programs.getAttribute('aria-label')].join('|') : null,
+          groupKids: programs ? [...programs.children].map(id).join(',') : null,
+          surfaces: surfaces.map((s) => bg(document.querySelector(s))),
         };
-      });
-      assert(r.main === 'section#top,section#plan,section#how-we-train,div#programs,section.start-section,section#testimonials,section#about,section#contact,section#professionals', `main: ${r.main}`);
-      assert(r.group === 'div|group|Programs', `group: ${r.group}`);
-      assert(r.groupKids === 'section#thirty-plus-fit,section.programs', `group children: ${r.groupKids}`);
-      const paper = 'rgb(255, 255, 255)', alt = 'rgb(243, 244, 246)';
-      assert(JSON.stringify(r.surfaces) === JSON.stringify([paper, alt, paper, alt, alt]), `surfaces plan, how, 30+ Fit, Our Programs, professionals: ${r.surfaces}`);
+      }, spec.surfaces);
+      assert(r.main === spec.main, `${path || 'home'} main: ${r.main}`);
+      if (path === PROGRAMS) {
+        assert(r.group === 'div|group|Programs', `group: ${r.group}`);
+        assert(r.groupKids === 'section#thirty-plus-fit,section.programs', `group children: ${r.groupKids}`);
+      }
+      assert(JSON.stringify(r.surfaces) === JSON.stringify(spec.want), `${path || 'home'} surfaces ${spec.surfaces}: ${r.surfaces}`);
     });
-    for (const [name, sel] of [['nav', '.site-nav a[href="#programs"]'], ['hero', '.hero a[href="#programs"]']]) {
+    for (const [name, sel] of [['nav', '.site-nav a[href="/programs/"]'], ['hero', '.hero a[href="/programs/"]']]) {
       await run(browser, { width: 1440, height: 900 }, async ({ page }) => {
         await page.click(sel);
+        await page.waitForURL('**/programs/**');
         await sleep(600);
         const t = await page.evaluate(() => {
           const title = document.getElementById('fit-title').getBoundingClientRect();
-          return { hash: location.hash, top: title.top, bottom: title.bottom, header: document.querySelector('.site-header').getBoundingClientRect().bottom, vh: innerHeight };
+          return { path: location.pathname, top: title.top, bottom: title.bottom, header: document.querySelector('.site-header').getBoundingClientRect().bottom, vh: innerHeight };
         });
-        assert(t.hash === '#programs', `${name}: hash ${t.hash}`);
+        assert(t.path === '/programs/', `${name}: path ${t.path}`);
         assert(t.top >= t.header && t.bottom <= t.vh, `${name}: 30+ Fit title ${t.top}-${t.bottom}, header ends at ${t.header}, screen ${t.vh}`);
       });
     }
@@ -2514,7 +2624,7 @@ const checks = [
       ['Classes based on “pain points”', 'Classes are sectioned off into groups with similar challenges. They build up to a total-body fitness and longevity program.'],
     ];
     for (const width of [390, 1280, 1440]) {
-      await run(browser, { width, height: 900 }, async ({ page }) => {
+      await run(browser, { width, height: 900, path: ABOUT }, async ({ page }) => {
         const r = await page.evaluate(() => {
           const sec = document.getElementById('how-we-train');
           const h2 = sec.querySelector('h2');
@@ -2541,26 +2651,29 @@ const checks = [
     }
   }],
 
-  ['P3-71 the 30+ Fit title is on one line at 320, 390 and 1440 wide, and at 320 with 32px browser text', async (browser) => {
+  ['P3-71 the 30+ Fit title is on one line at 320, 390 and 1440 wide, and at 320 with 32px browser text, on the home page and on the programs page', async (browser) => {
     for (const [width, fontSize] of [[320, undefined], [390, undefined], [1440, undefined], [320, 32]]) {
-      await run(browser, { width, height: 844, fontSize }, async ({ page }) => {
-        const r = await page.evaluate(() => {
-          const h = document.getElementById('fit-title');
-          const range = document.createRange();
-          range.selectNodeContents(h);
-          return { lines: new Set([...range.getClientRects()].map((b) => Math.round(b.top))).size, overflow: h.scrollWidth - h.clientWidth };
+      for (const [path, id] of [['', 'home-fit-title'], [PROGRAMS, 'fit-title']]) {
+        await run(browser, { width, height: 844, fontSize, path }, async ({ page }) => {
+          const r = await page.evaluate((id) => {
+            const h = document.getElementById(id);
+            const range = document.createRange();
+            range.selectNodeContents(h);
+            return { lines: new Set([...range.getClientRects()].map((b) => Math.round(b.top))).size, overflow: h.scrollWidth - h.clientWidth };
+          }, id);
+          const where = `${path || 'home'} ${width} wide, ${fontSize || 16}px text`;
+          assert(r.lines === 1, `${where}: the title has ${r.lines} lines`);
+          assert(r.overflow <= 1, `${where}: the title overflows by ${r.overflow}px`);
         });
-        assert(r.lines === 1, `${width} wide, ${fontSize || 16}px text: the title has ${r.lines} lines`);
-        assert(r.overflow <= 1, `${width} wide, ${fontSize || 16}px text: the title overflows by ${r.overflow}px`);
-      });
+      }
     }
   }],
 
-  ['P3-74 For professionals: the title, the lead, and the two headings with their texts in order; the link ticks and focuses "Professional referrals or BBF certification" (44px tall); the call line is a tel link (44px tall); a message with only that box ticked has the prefix and no booking sentence', async (browser) => {
-    await run(browser, {}, async ({ page, mock }) => {
+  ['P3-74 For professionals: the title, the lead, and the two headings with their texts in order; the link goes to the contact form with "Professional referrals or BBF certification" ticked (44px tall); the call line is a tel link (44px tall); a message with only that box ticked has the prefix and no booking sentence', async (browser) => {
+    await run(browser, { path: PROFESSIONALS }, async ({ page, mock }) => {
       const r = await page.evaluate(() => {
         const sec = document.getElementById('professionals');
-        const h2 = sec.querySelector('h2');
+        const h2 = sec.querySelector('h1');
         const txt = (el) => el.textContent.replace(/\s+/g, ' ').trim();
         const ask = sec.querySelector('.pros__ask a');
         const call = sec.querySelector('.pros__call');
@@ -2568,30 +2681,32 @@ const checks = [
         return {
           title: `${h2.tagName} ${txt(h2)} #${h2.id}`,
           lead: txt(sec.querySelector('.lead')),
-          items: [...sec.querySelectorAll('.rows__item')].map((li) => [txt(li.querySelector('h3')), txt(li.querySelector('p'))]),
+          items: [...sec.querySelectorAll('.rows__item')].map((li) => [txt(li.querySelector('h2')), txt(li.querySelector('p'))]),
           ask: { text: txt(ask), href: ask.getAttribute('href'), prefill: ask.getAttribute('data-prefill-interest'), height: ask.getBoundingClientRect().height },
           call: { text: txt(call), href: callLink.getAttribute('href'), height: callLink.getBoundingClientRect().height },
         };
       });
-      assert(r.title === 'H2 For professionals #professionals-title', `title: ${r.title}`);
+      assert(r.title === 'H1 For professionals #professionals-title', `title: ${r.title}`);
       assert(r.lead === 'Two ways to work with Bounce Back Fitness.', `lead: ${r.lead}`);
       assert(JSON.stringify(r.items) === JSON.stringify([
         ['Physical therapists and chiropractors', 'Refer your discharged patients to us for a plan and guidance.'],
         ['Gym owners and fitness professionals', 'Talk to us about BBF certification. We train and certify your staff for your location.'],
       ]), `items: ${JSON.stringify(r.items)}`);
-      assert(r.ask.text === 'Ask about referrals or certification' && r.ask.href === '#contact-form' && r.ask.prefill === 'Professional referrals or BBF certification', `link: ${JSON.stringify(r.ask)}`);
+      assert(r.ask.text === 'Ask about referrals or certification' && r.ask.href === '/contact/?interest=Professional%20referrals%20or%20BBF%20certification#contact-form' && r.ask.prefill === null, `link: ${JSON.stringify(r.ask)}`);
       assert(r.ask.height >= 44, `link hit height: ${r.ask.height}`);
       assert(r.call.text === 'Or call Phillip Clermont at (732) 596-7658.' && r.call.href === 'tel:+17325967658', `call line: ${JSON.stringify(r.call)}`);
       assert(r.call.height >= 44, `call hit height: ${r.call.height}`);
       await page.click('#professionals .pros__ask a');
+      await page.waitForURL('**/contact/**');
       await sleep(1000);
-      const s = await prefillState(page);
+      const s = await arrivalState(page);
+      assert(s.address === '/contact/?interest=Professional%20referrals%20or%20BBF%20certification#contact-form', `address: ${s.address}`);
       assert(s.ticked === 'Professional referrals or BBF certification', `ticked: ${s.ticked}`);
-      assert(s.focus === 'interest=Professional referrals or BBF certification', `focus on: ${s.focus}`);
+      assert(!s.boxFocused, 'a box is focused: the arrival does not move focus onto it');
       assert(s.legendTop >= s.header, `Interested in legend ${s.legendTop} under header ${s.header}`);
       assert(mock.posts.length === 0, `requests: ${mock.posts.length}`);
     });
-    await run(browser, {}, async ({ page, mock }) => {
+    await run(browser, { path: CONTACT }, async ({ page, mock }) => {
       await fillAll(page);
       await page.locator('label.chip', { hasText: 'Professional referrals or BBF certification' }).click();
       await submit(page);

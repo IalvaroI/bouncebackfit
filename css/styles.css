@@ -116,7 +116,8 @@ h2 {
   letter-spacing: -.01em;
 }
 
-h3 {
+/* A heading at another level takes the h3 look with the class h3. */
+h3, .h3 {
   font-size: var(--fs-h3);
   font-weight: 800;
   font-stretch: 112%;
@@ -253,7 +254,8 @@ button { font: inherit; color: inherit; }
   border-top: 1px solid var(--rule-c);
 }
 
-.rows__item h3 {
+.rows__item h3,
+.rows__item .h3 {
   margin-bottom: var(--s-3);
 }
 
@@ -626,7 +628,7 @@ button { font: inherit; color: inherit; }
    320px or 390px, so the button leaves the header. It is then the last item in the menu panel (.site-nav__cta). */
 @media (max-width: 16.9375rem) {
   .site-header__cta { display: none; }
-  .nav-toggle { margin-inline-start: auto; }  /* the button no longer pushes Menu to the right edge */
+  .nav-toggle { margin-inline-start: auto; }  /* the start margin of auto keeps the Menu button at the end of the row */
 }
 
 /* "Book a " is visually hidden below 30rem, leaving "Trial Session"; screen readers still hear "Book a Trial Session". */
@@ -703,6 +705,13 @@ button { font: inherit; color: inherit; }
   padding-inline: var(--gutter);
   color: var(--ink);
   text-decoration: none;
+}
+
+/* The menu link of the page you are on is underlined. Hover and focus keep their own underline below. */
+.site-nav__link[aria-current="page"] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: .4em;
 }
 
 @media (hover: hover) {
@@ -1110,6 +1119,13 @@ button { font: inherit; color: inherit; }
   margin-top: var(--s-4);
 }
 
+/* Home: from 64rem the 30+ Fit facts start level with their label. */
+@media (min-width: 64rem) {
+  .home__facts {
+    margin-top: 0;
+  }
+}
+
 /* ---------- Programs ---------- */
 
 .programs__focus {
@@ -1387,6 +1403,17 @@ button { font: inherit; color: inherit; }
   }
 }
 
+/* From 64rem to 75rem the question row wraps: its label takes the first line, and the call and the button share the next. */
+@media (min-width: 64rem) and (max-width: 74.99rem) {
+  .start__row:last-child {
+    flex-wrap: wrap;
+  }
+
+  .start__row:last-child dt {
+    flex-basis: 100%;
+  }
+}
+
 /* ---------- Testimonials ---------- */
 
 .testimonials__lead {
@@ -1480,6 +1507,17 @@ button { font: inherit; color: inherit; }
   }
 }
 
+/* Home: the story is one column at every width. From 48rem to 64rem it is at most 36rem wide. */
+.home__story {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .home__story {
+    max-width: 36rem;
+  }
+}
+
 /* ---------- About ---------- */
 
 /* The studio's belief, under the title and above the mission. */
@@ -1487,12 +1525,14 @@ button { font: inherit; color: inherit; }
   margin-bottom: var(--s-12);
 }
 
-.about__mission h3 {
+.about__mission h3,
+.about__mission .h3 {
   margin-bottom: var(--s-4);
 }
 
 /* The owner's name sits above his label and his quote. */
-.about__owner h3 {
+.about__owner h3,
+.about__owner .h3 {
   margin-bottom: var(--s-3);
 }
 
@@ -1602,7 +1642,7 @@ button { font: inherit; color: inherit; }
   scroll-margin-top: var(--s-4);
 }
 
-.contact__status h3 {
+.contact__status .h3 {
   margin-bottom: var(--s-3);
 }
 
@@ -1732,7 +1772,7 @@ button { font: inherit; color: inherit; }
   }
 
   .chip input:checked + span::after {
-    top: calc(var(--s-2) + .5625rem);  /* the box's centre, now at the top of the chip */
+    top: calc(var(--s-2) + .5625rem);  /* puts the centre of the box on the first line of the chip */
   }
 }
 

@@ -14,7 +14,7 @@
     else cta.before(nav);
   }
 
-  // Both pages carry the header, so the menu is always present.
+  // Every page carries the header, so the menu is always present.
   var wide = window.matchMedia('(min-width: 64rem)');
   // Moving the open panel, or hiding the Menu button, drops keyboard focus: keep it on the CTA. Focus is recorded
   // as it moves, since the browser can drop it as a control hides, before any resize event.
@@ -128,6 +128,11 @@
     trap.name = 'company';  // unnamed in markup: a no-JS submit never sends it
     phone.removeAttribute('title');  // the no-JS tooltip; with JS our own messages say the same
     pickers.hidden = false;
+    // A link from another page (/contact/?interest=X) ticks the box whose value is X. Other values are ignored.
+    var wanted = new URLSearchParams(location.search).getAll('interest');
+    form.querySelectorAll('input[name="interest"]').forEach(function (box) {
+      if (wanted.indexOf(box.value) > -1) box.checked = true;
+    });
 
     // Values are kept in sessionStorage for this tab. If storage is blocked, the form starts empty.
     var DRAFT = 'bbf-contact-draft';
