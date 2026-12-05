@@ -227,7 +227,7 @@ Before launch:
 
 ## Deploy
 
-The site runs on Cloudflare Workers as static files, with no Worker code and no build command: Worker `bouncebackfit`, at https://bouncebackfit.cre8-a5c.workers.dev. It is deployed from the `main` branch of this repository.
+The site runs on Cloudflare Workers as static files, with no Worker code and no build command: Worker `bouncebackfit`, at https://bouncebackfit.cre8-balance.workers.dev. It is deployed from the `main` branch of this repository.
 
 A push to `main` does not publish by itself at present. Cloudflare has the repository connected and automatic builds switched on, yet no push has started a build. After pushing, start a build of `main` by hand:
 
