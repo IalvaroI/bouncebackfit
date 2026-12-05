@@ -229,6 +229,13 @@ Before launch:
 
 The site runs on Cloudflare Workers as static files, with no Worker code and no build command: Worker `bouncebackfit`, at https://bouncebackfit.cre8-a5c.workers.dev. It is deployed from the `main` branch of this repository.
 
+A push to `main` does not publish by itself at present. Cloudflare has the repository connected and automatic builds switched on, yet no push has started a build. After pushing, start a build of `main` by hand:
+
+- In the Cloudflare dashboard, open the Worker, then Deployments, then View build history, and choose Retry build on the newest build. It builds the newest commit on `main`.
+- Or call Cloudflare's Builds API: `POST /accounts/{account_id}/builds/workers/{worker_tag}/builds` with the body `{"branch": "main"}`.
+
+The build runs `npx wrangler deploy` and takes under a minute once it leaves Cloudflare's queue. The queue itself can take several minutes. To confirm what is live, compare a file on the site with the same file in `main`, for example `css/styles.css`.
+
 - `wrangler.jsonc` holds the settings. It publishes the repository root, and Cloudflare serves each folder's `index.html` at the folder's address: `programs/index.html` at `/programs/`, and so on. It answers an address that matches no file with `404.html` and a 404 status. Its `name` must match the Worker's name in Cloudflare, or the deploy fails.
 - `.assetsignore` lists what is not published: Markdown files such as this one, `tests/`, `wrangler.jsonc`, and every file or folder whose name starts with a dot. Anything else at the top level is published, so add a line there for a new file that is not part of the site.
 
